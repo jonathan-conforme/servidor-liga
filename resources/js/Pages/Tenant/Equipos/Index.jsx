@@ -23,9 +23,9 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import SportsFootballIcon from '@mui/icons-material/SportsFootball';
+import PhotoCameraIcon from '@mui/icons-material/PhotoCamera'; // [CAMBIO 1] Icono para el botón de subir escudo
 
 export default function Index({ auth, equipos }) {
-    // Desestructuramos la paginación de Laravel
     const { data: listaEquipos, current_page, last_page } = equipos;
 
     // Estados de Modales
@@ -35,21 +35,23 @@ export default function Index({ auth, equipos }) {
     // Estados de control
     const [editingId, setEditingId] = useState(null);
     const [idParaEliminar, setIdParaEliminar] = useState(null);
+    const [previewEscudo, setPreviewEscudo] = useState(null); // [CAMBIO 1] Estado para previsualizar el escudo
 
-    // Formulario de Inertia mapeado con las columnas de tu migración
-    const { data, setData, post, put, delete: destroy, reset, errors, clearErrors } = useForm({
+    // [CAMBIO 2] En useForm, escudo SIEMPRE inicia en null (nunca string)
+    const { data, setData, post, delete: destroy, reset, errors, clearErrors } = useForm({
         nombre: '',
         presidente: '',
         director_tecnico: '',
         telefono: '',
         email: '',
         activo: true,
-        escudo: '', // Lo dejamos como string temporal hasta meter subida de archivos
+        escudo: null,
     });
 
     // --- ACCIONES DEL FORMULARIO ---
     const openCreateModal = () => {
         setEditingId(null);
+        setPreviewEscudo(null); // [CAMBIO 2] Limpiar previsualización
         reset();
         clearErrors();
         setIsFormModalOpen(true);
@@ -57,14 +59,16 @@ export default function Index({ auth, equipos }) {
 
     const openEditModal = (equipo) => {
         setEditingId(equipo.id);
+        // [CAMBIO 2] Mostrar el escudo actual en la previsualización, pero dejar data.escudo en null
+        setPreviewEscudo(equipo.escudo ? `/storage/${equipo.escudo}` : null);
         setData({
             nombre: equipo.nombre,
             presidente: equipo.presidente || '',
             director_tecnico: equipo.director_tecnico || '',
             telefono: equipo.telefono || '',
             email: equipo.email || '',
-            activo: equipo.activo,
-            escudo: equipo.escudo || '',
+            activo: Boolean(equipo.activo),
+            escudo: null,
         });
         clearErrors();
         setIsFormModalOpen(true);
@@ -72,18 +76,35 @@ export default function Index({ auth, equipos }) {
 
     const handleFormClose = () => {
         setIsFormModalOpen(false);
+        setPreviewEscudo(null); // [CAMBIO 2] Limpiar previsualización al cerrar
         reset();
         clearErrors();
     };
 
+    // [CAMBIO 2] Capturar el archivo real (e.target.files[0]), NO e.target.value
+    const handleEscudoChange = (e) => {
+        const file = e.target.files?.[0] || null;
+        setData('escudo', file);
+        if (file) {
+            setPreviewEscudo(URL.createObjectURL(file));
+        }
+    };
+
+    // [CAMBIO 3] Enviar siempre con forceFormData: true (y _method: 'PUT' al editar)
     const submit = (e) => {
         e.preventDefault();
         if (editingId) {
-            put(route('tenant.equipos.update', editingId), {
-                onSuccess: () => handleFormClose(),
-            });
+            router.post(
+                route('tenant.equipos.update', editingId),
+                { ...data, _method: 'PUT' },
+                {
+                    forceFormData: true,
+                    onSuccess: () => handleFormClose(),
+                }
+            );
         } else {
             post(route('tenant.equipos.store'), {
+                forceFormData: true,
                 onSuccess: () => handleFormClose(),
             });
         }
@@ -154,7 +175,12 @@ export default function Index({ auth, equipos }) {
                                         {/* Avatar/Escudo y Nombre */}
                                         <td className="py-3 px-6 text-left whitespace-nowrap">
                                             <div className="flex items-center gap-3">
-                                                <Avatar sx={{ bgcolor: 'primary.light' }}>
+                                                {/* [CAMBIO 4] Pasar src con /storage/equipo.escudo al Avatar */}
+                                                <Avatar
+                                                    src={equipo.escudo ? `/storage/${equipo.escudo}` : undefined}
+                                                    alt={equipo.nombre}
+                                                    sx={{ bgcolor: 'primary.light' }}
+                                                >
                                                     <SportsFootballIcon />
                                                 </Avatar>
                                                 <div>
@@ -223,6 +249,38 @@ export default function Index({ auth, equipos }) {
                     <Box component="form" onSubmit={submit} noValidate>
                         <DialogContent>
                             <Stack spacing={2.5} sx={{ mt: 1 }}>
+                                {/* [CAMBIO 5] Selector visual de Escudo con previsualización */}
+                                <Stack direction="row" spacing={2} alignItems="center">
+                                    <Avatar
+                                        src={previewEscudo || undefined}
+                                        sx={{ width: 60, height: 60, bgcolor: 'primary.light' }}
+                                    >
+                                        <SportsFootballIcon />
+                                    </Avatar>
+                                    <Box>
+                                        <Button
+                                            variant="outlined"
+                                            component="label"
+                                            size="small"
+                                            startIcon={<PhotoCameraIcon />}
+                                        >
+                                            {previewEscudo ? 'Cambiar Escudo' : 'Subir Escudo'}
+                                            <input
+                                                type="file"
+                                                hidden
+                                                accept="image/png,image/jpeg,image/webp"
+                                                onChange={handleEscudoChange}
+                                            />
+                                        </Button>
+                                        <div className="text-xs text-gray-400 mt-1">
+                                            PNG, JPG o WEBP (Máx. 2MB)
+                                        </div>
+                                        {errors.escudo && (
+                                            <div className="text-xs text-red-600 mt-1">{errors.escudo}</div>
+                                        )}
+                                    </Box>
+                                </Stack>
+
                                 <TextField
                                     id="nombre"
                                     label="Nombre del Equipo"
@@ -279,6 +337,7 @@ export default function Index({ auth, equipos }) {
                                         helperText={errors.email}
                                     />
                                 </Stack>
+
                                 <FormControlLabel
                                     control={
                                         <Switch

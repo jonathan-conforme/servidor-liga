@@ -13,16 +13,17 @@ class FixtureService
 {
     public function estadoFixture(int $torneoId): array
     {
-        $existe = Partido::where('torneo_id', $torneoId)->exists();
+        $stats = Partido::where('torneo_id', $torneoId)
+            ->selectRaw("
+                COUNT(*) as total,
+                SUM(CASE WHEN estado != 'PROGRAMADO' OR goles_local IS NOT NULL OR goles_visitante IS NOT NULL THEN 1 ELSE 0 END) as jugados
+            ")
+            ->first();
 
-        $bloqueado = Partido::where('torneo_id', $torneoId)
-            ->where(function ($q) {
-                $q->where('estado', '!=', 'PROGRAMADO')
-                  ->orWhereNotNull('goles_local')
-                  ->orWhereNotNull('goles_visitante');
-            })->exists();
-
-        return ['existe' => $existe, 'bloqueado' => $bloqueado];
+        return [
+            'existe'    => (int) $stats->total > 0,
+            'bloqueado' => (int) $stats->jugados > 0,
+        ];
     }
 
     public function generarFixture(int $torneoId, bool $regenerar = false): int
@@ -38,7 +39,9 @@ class FixtureService
             }
 
             if ($estado['existe'] && ! $regenerar) {
-                throw ValidationException::withMessages(['fixture' => 'El fixture ya fue generado para este torneo.']);
+                throw ValidationException::withMessages([
+                    'fixture' => 'El fixture ya fue generado para este torneo.',
+                ]);
             }
 
             if ($torneo->tipo_competicion === 'ELIMINACION_DIRECTA') {
@@ -47,18 +50,18 @@ class FixtureService
                 ]);
             }
 
-            $esGrupos = $torneo->tipo_competicion === 'GRUPOS_ELIMINACION';
-            $fase     = $esGrupos ? 'GRUPOS' : 'REGULAR';
+            $esGrupos     = $torneo->tipo_competicion === 'GRUPOS_ELIMINACION';
+            $fase         = $esGrupos ? 'GRUPOS' : 'REGULAR';
+            $inscripciones = EquipoTorneo::where('torneo_id', $torneoId)->get();
+            $porCategoria  = $inscripciones->groupBy('categoria_id')->filter(fn ($c) => $c->count() >= 2);
 
-            $porCategoria = EquipoTorneo::where('torneo_id', $torneoId)->get()->groupBy('categoria_id');
-
-            if ($porCategoria->flatten()->count() < 2) {
+            if ($porCategoria->isEmpty()) {
                 throw ValidationException::withMessages([
-                    'fixture' => 'Se necesitan al menos 2 equipos inscritos para generar el fixture.',
+                    'fixture' => 'Se necesitan al menos 2 equipos inscritos en una categoría para generar el fixture.',
                 ]);
             }
 
-            if ($esGrupos && $porCategoria->flatten()->contains(fn ($i) => ! $i->grupo_id)) {
+            if ($esGrupos && $inscripciones->contains(fn ($i) => ! $i->grupo_id)) {
                 throw ValidationException::withMessages([
                     'fixture' => 'Hay equipos sin grupo. Sortea o asigna los grupos antes de generar el fixture.',
                 ]);
@@ -69,12 +72,8 @@ class FixtureService
 
             $total = 0;
 
-            foreach ($porCategoria as $categoriaId => $inscripciones) {
-                if ($inscripciones->count() < 2) {
-                    continue;
-                }
-
-                $bloques  = $esGrupos ? $inscripciones->groupBy('grupo_id') : collect([0 => $inscripciones]);
+            foreach ($porCategoria as $categoriaId => $equiposCat) {
+                $bloques  = $esGrupos ? $equiposCat->groupBy('grupo_id') : collect([0 => $equiposCat]);
                 $porRonda = [];
 
                 foreach ($bloques as $grupoId => $miembros) {
@@ -137,7 +136,7 @@ class FixtureService
             $equipos[] = null;
         }
 
-        $n = count($equipos);
+        $n         = count($equipos);
         $rondasIda = [];
 
         for ($r = 0; $r < $n - 1; $r++) {
@@ -158,8 +157,7 @@ class FixtureService
 
             $rondasIda[$r + 1] = $partidos;
 
-            $ultimo = array_pop($equipos);
-            array_splice($equipos, 1, 0, [$ultimo]);
+            array_splice($equipos, 1, 0, [array_pop($equipos)]);
         }
 
         if (! $idaYVuelta) {
@@ -170,8 +168,7 @@ class FixtureService
         $numero = count($rondasIda);
 
         foreach ($rondasIda as $partidos) {
-            $numero++;
-            $todas[$numero] = array_map(
+            $todas[++$numero] = array_map(
                 fn ($p) => ['local' => $p['visitante'], 'visitante' => $p['local']],
                 $partidos
             );

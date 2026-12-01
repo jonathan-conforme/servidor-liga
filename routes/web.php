@@ -8,18 +8,19 @@ use App\Http\Controllers\SuperAdmin\SuscripcionController;
 use App\Http\Controllers\SuperAdmin\TenantController;
 use App\Http\Controllers\Tenant\ArbitroController;
 use App\Http\Controllers\Tenant\CategoriaController;
+use App\Http\Controllers\Tenant\ConfiguracionController;
 use App\Http\Controllers\Tenant\EquipoController;
+use App\Http\Controllers\Tenant\EventoPartidoController;
+use App\Http\Controllers\Tenant\GoleadorController;
 use App\Http\Controllers\Tenant\InscripcionController;
 use App\Http\Controllers\Tenant\JornadaController;
 use App\Http\Controllers\Tenant\JugadorController;
 use App\Http\Controllers\Tenant\PartidoArbitroController;
 use App\Http\Controllers\Tenant\PartidoController;
+use App\Http\Controllers\Tenant\TablaPosicionesController;
 use App\Http\Controllers\Tenant\TorneoController;
 use App\Http\Controllers\Tenant\UsuarioController;
 use Illuminate\Foundation\Application;
-use App\Http\Controllers\Tenant\GoleadorController;
-use App\Http\Controllers\Tenant\EventoPartidoController;
-use App\Http\Controllers\Tenant\TablaPosicionesController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -33,6 +34,11 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
+use App\Http\Controllers\Publico\PortalLigaController;
+
+// PORTAL PÚBLICO DE LIGAS (Sin login requerido)
+Route::get('/ligas', [PortalLigaController::class, 'directorio'])->name('public.ligas.index');
+Route::get('/ligas/{tenant:slug}', [PortalLigaController::class, 'show'])->name('public.ligas.show');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -136,27 +142,29 @@ Route::middleware(['auth', 'role:Administrador Liga|Editor|Operador'])
 
         // Panel en vivo
         Route::middleware('permission:partidos.en_vivo')->group(function () {
-        Route::get('partidos/{partido}/en-vivo', [EventoPartidoController::class, 'show'])->name('partidos.en-vivo');
-        Route::post('partidos/{partido}/eventos', [EventoPartidoController::class, 'store'])->name('partidos.eventos.store');
-        Route::delete('partidos/{partido}/eventos/{evento}', [EventoPartidoController::class, 'destroy'])->name('partidos.eventos.destroy');
-         });
+            Route::get('partidos/{partido}/en-vivo', [EventoPartidoController::class, 'show'])->name('partidos.en-vivo');
+            Route::post('partidos/{partido}/eventos', [EventoPartidoController::class, 'store'])->name('partidos.eventos.store');
+            Route::delete('partidos/{partido}/eventos/{evento}', [EventoPartidoController::class, 'destroy'])->name('partidos.eventos.destroy');
+        });
 
-        //tablas de posisiones
-       // TABLA DE POSICIONES
+        // tablas de posisiones
+        // TABLA DE POSICIONES
         Route::get('tablas', [TablaPosicionesController::class, 'index'])
             ->middleware('permission:partidos.ver')
             ->name('tablas.index');
 
-                // TABLA DE GOLEADORES
+        // TABLA DE GOLEADORES
         Route::get('goleadores', [GoleadorController::class, 'index'])
             ->middleware('permission:partidos.ver')
             ->name('goleadores.index');
 
-
-
         // ÁRBITROS
         Route::resource('arbitros', ArbitroController::class)->only(['index'])->middleware('permission:arbitros.ver');
         Route::resource('arbitros', ArbitroController::class)->only(['store', 'update', 'destroy'])->middleware('permission:arbitros.editar');
+
+        // configuracion del usuario
+        Route::get('configuracion', [ConfiguracionController::class, 'index'])->name('configuracion.index');
+        Route::post('configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');
 
         // USUARIOS: solo el administrador de la liga
         Route::middleware('role:Administrador Liga')->group(function () {

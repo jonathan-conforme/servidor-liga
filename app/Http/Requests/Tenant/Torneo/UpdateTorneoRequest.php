@@ -12,7 +12,7 @@ use App\Models\Tenant\Partido;
 class UpdateTorneoRequest extends FormRequest
 {
     use ValidaFormatoTorneo;
-    
+
     public function authorize(): bool
     {
         return true;
@@ -47,7 +47,8 @@ public function withValidator(Validator $validator): void
 
         $cambio = $this->input('tipo_competicion') !== $torneo->tipo_competicion
             || (int) $this->input('cantidad_grupos') !== (int) $torneo->cantidad_grupos
-            || (int) $this->input('clasificados_por_grupo') !== (int) $torneo->clasificados_por_grupo;
+            || (int) $this->input('clasificados_por_grupo') !== (int) $torneo->clasificados_por_grupo
+            || (int) ($this->input('clasificados_liga') ?? 1) !== (int) ($torneo->clasificados_liga ?? 1);
 
         if ($cambio) {
             $v->errors()->add('tipo_competicion',

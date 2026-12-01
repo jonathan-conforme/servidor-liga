@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Http\Controllers\Tenant;
+
+use App\Http\Controllers\Controller;
+use App\Models\SuperAdmin\Tenant;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
+
+class ConfiguracionController extends Controller
+{
+    public function index(Request $request)
+    {
+        $tenant = Tenant::findOrFail($request->user()->tenant_id);
+
+        return Inertia::render('Tenant/Configuracion/Index', [
+            'tenant' => $tenant->only([
+                // Datos maestros (solo lectura en el cliente)
+                'id',
+                'nombre',
+                'slug',
+                'subdominio',
+                'email',
+                'administrador',
+                'cedula',
+                'provincia',
+                'canton',
+                'ciudad',
+                'activo',
+
+                // Datos operativos públicos (MVP 1)
+                'logo',
+                'telefono',
+
+                // [MVP 2 - DESCOMENTAR TRAS AGREGAR COLUMNAS EN MIGRACIÓN]
+                // 'color_primario',
+                // 'color_secundario',
+                // 'reglamento_pdf',
+                // 'facebook_url',
+                // 'instagram_url',
+                // 'tiktok_url',
+            ]),
+        ]);
+    }
+
+    public function update(Request $request)
+    {
+        $tenant = Tenant::findOrFail($request->user()->tenant_id);
+
+        $validated = $request->validate([
+            // MVP 1: Solo logotipo y teléfono de contacto público
+            'telefono' => ['nullable', 'string', 'max:30'],
+            'logo'     => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+
+            // [MVP 2 - DESCOMENTAR TRAS AGREGAR COLUMNAS EN MIGRACIÓN]
+            // 'color_primario'   => ['nullable', 'regex:/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/'],
+            // 'color_secundario' => ['nullable', 'regex:/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/'],
+            // 'reglamento_pdf'   => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+            // 'facebook_url'     => ['nullable', 'url', 'max:255'],
+            // 'instagram_url'    => ['nullable', 'url', 'max:255'],
+            // 'tiktok_url'       => ['nullable', 'url', 'max:255'],
+        ]);
+
+        if ($request->hasFile('logo')) {
+            if ($tenant->logo && Storage::disk('public')->exists($tenant->logo)) {
+                Storage::disk('public')->delete($tenant->logo);
+            }
+            $validated['logo'] = $request->file('logo')->store('tenants/logos', 'public');
+        } else {
+            unset($validated['logo']);
+        }
+
+        // [MVP 2 - DESCOMENTAR PARA SUBIDA DE REGLAMENTO OFICIAL EN PDF]
+        // if ($request->hasFile('reglamento_pdf')) {
+        //     if ($tenant->reglamento_pdf && Storage::disk('public')->exists($tenant->reglamento_pdf)) {
+        //         Storage::disk('public')->delete($tenant->reglamento_pdf);
+        //     }
+        //     $validated['reglamento_pdf'] = $request->file('reglamento_pdf')->store('tenants/reglamentos', 'public');
+        // } else {
+        //     unset($validated['reglamento_pdf']);
+        // }
+
+        $tenant->update($validated);
+
+        return back()->with('success', 'Configuración de la liga actualizada correctamente.');
+    }
+}

@@ -21,6 +21,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 
 export default function TenantLayout({ header, children }) {
     // 1. Obtención segura de propiedades globales
@@ -60,6 +61,7 @@ const navigationLinks = [
     { name: 'Partidos',      route: 'tenant.partidos.index',      icon: <CalendarMonthOutlinedIcon fontSize="small" />, perm: 'partidos.ver' },
     { name: 'Árbitros',      route: 'tenant.arbitros.index',      icon: <MilitaryTechOutlinedIcon fontSize="small" />, perm: 'arbitros.ver' },
     { name: 'Usuarios',      route: 'tenant.usuarios.index',      icon: <ManageAccountsOutlinedIcon fontSize="small" />, requiredRole: 'Administrador Liga' },
+    { name: 'Configuración', route: 'tenant.configuracion.index', icon: <SettingsOutlinedIcon fontSize="small" />,       requiredRole: 'Administrador Liga' },
     { name: 'Tablas',        route: 'tenant.tablas.index',        icon: <LeaderboardOutlinedIcon fontSize="small" />, perm: 'partidos.ver'},
     { name: 'Goleadores',    route: 'tenant.goleadores.index',     icon: <MilitaryTechOutlinedIcon fontSize="small" />, perm: 'partidos.ver' },
 ].filter((link) => {

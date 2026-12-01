@@ -7,7 +7,19 @@ import MenuItem from '@mui/material/MenuItem';
 import Chip from '@mui/material/Chip';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 
-function TablaCard({ titulo, filas = [], esGrupos = false, clasificadosPorGrupo = 0 }) {
+function TablaCard({
+    titulo,
+    filas = [],
+    esGrupos = false,
+    clasificadosPorGrupo = 0,
+    clasificadosLiga = 1,
+}) {
+    const cuposClasificacion = esGrupos
+        ? clasificadosPorGrupo
+        : clasificadosLiga > 1
+        ? clasificadosLiga
+        : 0;
+
     return (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
             {esGrupos && (
@@ -43,7 +55,7 @@ function TablaCard({ titulo, filas = [], esGrupos = false, clasificadosPorGrupo 
                         <tbody className="divide-y divide-slate-100">
                             {filas.map((row, index) => {
                                 const pos = index + 1;
-                                const clasifica = esGrupos && clasificadosPorGrupo > 0 && pos <= clasificadosPorGrupo;
+                                const clasifica = cuposClasificacion > 0 && pos <= cuposClasificacion;
 
                                 return (
                                     <tr
@@ -116,7 +128,7 @@ export default function Index({
     torneoSeleccionado = null,
     categorias = [],
     categoriaIdSeleccionada = '',
-    clasificacion = { es_grupos: false, clasificados_por_grupo: 0, grupos: [] },
+    clasificacion = { es_grupos: false, clasificados_por_grupo: 0, clasificados_liga: 1, grupos: [] },
 }) {
     const handleTorneoChange = (e) => {
         router.get(route('tenant.tablas.index'), { torneo_id: e.target.value }, { preserveState: true });
@@ -132,6 +144,7 @@ export default function Index({
 
     const bloques = clasificacion.grupos || [];
     const hayEquipos = bloques.some((b) => (b.tabla || []).length > 0);
+    const cuposLiga = Number(clasificacion.clasificados_liga ?? torneoSeleccionado?.clasificados_liga ?? 1);
 
     return (
         <TenantLayout header="Tabla de Posiciones">
@@ -140,6 +153,37 @@ export default function Index({
             <div className="max-w-6xl mx-auto space-y-6">
                 {/* CABECERA Y SELECTORES */}
                 <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    {torneoSeleccionado?.estado === 'FINALIZADO' &&
+    !clasificacion.es_grupos &&
+    cuposLiga === 1 &&
+    bloques[0]?.tabla?.length > 0 && (() => {
+        const campeon = bloques[0].tabla[0];
+        return (
+            <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 rounded-2xl p-6 text-white shadow-md border border-amber-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400 shrink-0">
+                        <EmojiEventsIcon sx={{ fontSize: 32 }} />
+                    </div>
+                    <div>
+                        <span className="text-xs font-bold uppercase tracking-widest text-amber-400">
+                            Campeón de Liga • {torneoSeleccionado.nombre}
+                        </span>
+                        <h2 className="text-2xl font-black tracking-tight mt-0.5">
+                            {campeon.nombre}
+                        </h2>
+                        <p className="text-xs text-slate-300 mt-1">
+                            {campeon.pts} pts • {campeon.pj} PJ • {campeon.pg} PG • DG {campeon.dg > 0 ? `+${campeon.dg}` : campeon.dg}
+                        </p>
+                    </div>
+                </div>
+                <Chip
+                    label="TORNEO FINALIZADO"
+                    size="small"
+                    sx={{ bgcolor: 'rgba(245, 158, 11, 0.2)', color: '#fbbf24', fontWeight: 700 }}
+                />
+            </div>
+        );
+    })()}
                     <div className="flex items-center gap-2.5 text-slate-800 font-bold text-lg">
                         <EmojiEventsIcon className="text-amber-500" />
                         <span>Clasificación del Torneo</span>
@@ -215,6 +259,7 @@ export default function Index({
                                     filas={bloque.tabla || []}
                                     esGrupos={clasificacion.es_grupos}
                                     clasificadosPorGrupo={clasificacion.clasificados_por_grupo}
+                                    clasificadosLiga={cuposLiga}
                                 />
                             ))}
                         </div>
@@ -225,6 +270,16 @@ export default function Index({
                                 <span>
                                     Zona de clasificación a Play-offs (Primeros{' '}
                                     <strong>{clasificacion.clasificados_por_grupo}</strong> de cada grupo)
+                                </span>
+                            </div>
+                        )}
+
+                        {!clasificacion.es_grupos && cuposLiga > 1 && (
+                            <div className="flex items-center gap-2 text-xs text-slate-500 px-1">
+                                <span className="w-3 h-3 rounded-sm bg-emerald-500 inline-block" />
+                                <span>
+                                    Zona de clasificación a Play-offs (Primeros{' '}
+                                    <strong>{cuposLiga}</strong> de la tabla)
                                 </span>
                             </div>
                         )}

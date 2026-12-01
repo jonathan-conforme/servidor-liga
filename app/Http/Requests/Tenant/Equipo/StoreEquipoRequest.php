@@ -37,7 +37,7 @@ class StoreEquipoRequest extends FormRequest
             'email'             => ['nullable', 'email', 'max:255'],
             'activo'            => ['boolean'],
             // Nota: El manejo del escudo/archivo lo podemos integrar después si deseas subir imágenes
-            'escudo'            => ['nullable', 'string']
+            'escudo'            => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 }

@@ -25,7 +25,7 @@ class TablaPosicionesService
 
         return [
             'es_grupos'              => false,
-            'clasificados_por_grupo' => 0,
+            'clasificados_por_grupo' => (int) ($torneo->clasificados_liga ?? 1),
             'grupos'                 => [
                 [
                     'grupo_id' => null,

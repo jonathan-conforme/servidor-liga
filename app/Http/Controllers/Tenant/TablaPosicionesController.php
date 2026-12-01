@@ -17,7 +17,7 @@ class TablaPosicionesController extends Controller
 
     public function index(Request $request)
     {
-        $torneos = Torneo::select('id', 'nombre', 'anio', 'tipo_competicion', 'cantidad_grupos', 'clasificados_por_grupo')
+        $torneos = Torneo::select('id', 'nombre', 'anio', 'estado', 'tipo_competicion', 'cantidad_grupos', 'clasificados_por_grupo', 'clasificados_liga')
             ->orderBy('created_at', 'desc')
             ->get();
 
@@ -29,6 +29,7 @@ class TablaPosicionesController extends Controller
         $clasificacion = [
             'es_grupos'              => false,
             'clasificados_por_grupo' => 0,
+            'clasificados_liga'      => 1,
             'grupos'                 => [],
         ];
 

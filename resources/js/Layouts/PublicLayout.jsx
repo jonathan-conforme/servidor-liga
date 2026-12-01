@@ -1,0 +1,114 @@
+import React from 'react';
+import { Link, usePage } from '@inertiajs/react';
+import ApplicationLogo from '@/Components/ApplicationLogo';
+import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
+import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
+import PhoneOutlinedIcon from '@mui/icons-material/PhoneOutlined';
+import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
+import LoginIcon from '@mui/icons-material/Login';
+
+export default function PublicLayout({ tenant = null, children }) {
+    const authUser = usePage().props.auth?.user;
+
+    const ubicacion = [tenant?.canton || tenant?.ciudad, tenant?.provincia]
+        .filter(Boolean)
+        .join(', ');
+
+    return (
+        <div className="min-h-screen bg-slate-50 flex flex-col text-slate-800">
+            {/* NAVBAR PÚBLICO */}
+            <header className="bg-slate-900 text-white sticky top-0 z-40 border-b border-slate-800 shadow-sm">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+                    <Link
+                        href={tenant ? route('public.ligas.show', tenant.slug) : '/'}
+                        className="flex items-center gap-3 min-w-0"
+                    >
+                        {tenant?.logo ? (
+                            <img
+                                src={`/storage/${tenant.logo}`}
+                                alt={tenant.nombre}
+                                className="h-10 w-10 rounded-xl object-cover bg-white p-0.5 shrink-0"
+                            />
+                        ) : (
+                            <div className="h-10 w-10 rounded-xl bg-indigo-600 flex items-center justify-center shrink-0">
+                                {tenant ? (
+                                    <EmojiEventsIcon className="text-amber-300" />
+                                ) : (
+                                    <ApplicationLogo className="h-6 w-auto fill-current text-white" />
+                                )}
+                            </div>
+                        )}
+
+                        <div className="truncate">
+                            <span className="font-extrabold text-base sm:text-lg tracking-tight block truncate">
+                                {tenant ? tenant.nombre : 'Liga Manager'}
+                            </span>
+                            {ubicacion && (
+                                <span className="text-[11px] text-slate-400 flex items-center gap-1 truncate">
+                                    <LocationOnOutlinedIcon sx={{ fontSize: 13 }} />
+                                    {ubicacion}
+                                </span>
+                            )}
+                        </div>
+                    </Link>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                        <Link
+                            href={route('public.ligas.index')}
+                            className="hidden sm:inline-flex text-xs font-semibold text-slate-300 hover:text-white px-3 py-2 rounded-lg hover:bg-slate-800 transition"
+                        >
+                            Todas las Ligas
+                        </Link>
+
+                        {authUser ? (
+                            <Link
+                                href={route('dashboard')}
+                                className="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-sm"
+                            >
+                                Ir al Panel
+                            </Link>
+                        ) : (
+                            <Link
+                                href={route('login')}
+                                className="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition"
+                            >
+                                <LoginIcon sx={{ fontSize: 16 }} />
+                                <span>Administración</span>
+                            </Link>
+                        )}
+                    </div>
+                </div>
+            </header>
+
+            {/* CONTENIDO PRINCIPAL */}
+            <main className="flex-1">{children}</main>
+
+            {/* FOOTER */}
+            <footer className="bg-slate-900 text-slate-400 border-t border-slate-800 mt-16">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+                    <div>
+                        <p className="font-bold text-slate-200 text-sm">
+                            {tenant ? tenant.nombre : 'Liga Manager'}
+                        </p>
+                        <p className="mt-0.5">Portal Oficial de Resultados, Estadísticas y Posiciones</p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-center gap-4">
+                        {tenant?.telefono && (
+                            <span className="inline-flex items-center gap-1">
+                                <PhoneOutlinedIcon sx={{ fontSize: 15 }} />
+                                {tenant.telefono}
+                            </span>
+                        )}
+                        {tenant?.email && (
+                            <span className="inline-flex items-center gap-1">
+                                <EmailOutlinedIcon sx={{ fontSize: 15 }} />
+                                {tenant.email}
+                            </span>
+                        )}
+                    </div>
+                </div>
+            </footer>
+        </div>
+    );
+}

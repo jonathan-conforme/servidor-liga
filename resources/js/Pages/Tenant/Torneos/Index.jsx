@@ -23,16 +23,15 @@ import InputLabel from '@mui/material/InputLabel';
 import Select from '@mui/material/Select';
 import FormHelperText from '@mui/material/FormHelperText';
 import Chip from '@mui/material/Chip';
+import Alert from '@mui/material/Alert';
 
 // Iconos
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
-import Alert from '@mui/material/Alert';
 
 export default function Index({ auth, torneos }) {
-    // Desestructuramos la paginación de Laravel
     const { data: listaTorneos, current_page, last_page } = torneos;
 
     // Estados de Modales
@@ -53,6 +52,7 @@ export default function Index({ auth, torneos }) {
         tipo_competicion: 'GRUPOS_ELIMINACION',
         cantidad_grupos: 2,
         clasificados_por_grupo: 2,
+        clasificados_liga: 1,
         ida_vuelta: false,
         gol_visitante: false,
         penales: true,
@@ -78,6 +78,7 @@ export default function Index({ auth, torneos }) {
             tipo_competicion: torneo.tipo_competicion || 'GRUPOS_ELIMINACION',
             cantidad_grupos: torneo.cantidad_grupos || 1,
             clasificados_por_grupo: torneo.clasificados_por_grupo || 2,
+            clasificados_liga: Number(torneo.clasificados_liga) || 1,
             ida_vuelta: Boolean(torneo.ida_vuelta),
             gol_visitante: Boolean(torneo.gol_visitante),
             penales: Boolean(torneo.penales),
@@ -192,12 +193,19 @@ export default function Index({ auth, torneos }) {
                                                 </div>
                                             </div>
                                         </td>
-                                        {/* Formato y Grupos */}
+                                        {/* Formato y Clasificados */}
                                         <td className="py-3 px-6 text-left">
                                             <div className="font-semibold text-gray-700">{torneo.tipo_competicion}</div>
                                             {torneo.tipo_competicion === 'GRUPOS_ELIMINACION' && (
                                                 <div className="text-xs text-gray-500">
                                                     {torneo.cantidad_grupos} grupos • Pasan {torneo.clasificados_por_grupo} por grupo
+                                                </div>
+                                            )}
+                                            {torneo.tipo_competicion === 'LIGA' && (
+                                                <div className="text-xs text-gray-500">
+                                                    {Number(torneo.clasificados_liga) > 1
+                                                        ? `Tabla general • Top ${torneo.clasificados_liga} a Play-offs`
+                                                        : 'Campeón directo por puntos'}
                                                 </div>
                                             )}
                                         </td>
@@ -290,7 +298,7 @@ export default function Index({ auth, torneos }) {
                                         variant="outlined"
                                         fullWidth
                                         required
-                                        InputLabelProps={{ shrink: true }}
+                                        slotProps={{ inputLabel: { shrink: true } }}
                                         value={data.fecha_inicio}
                                         onChange={(e) => setData('fecha_inicio', e.target.value)}
                                         error={!!errors.fecha_inicio}
@@ -302,7 +310,7 @@ export default function Index({ auth, torneos }) {
                                         type="date"
                                         variant="outlined"
                                         fullWidth
-                                        InputLabelProps={{ shrink: true }}
+                                        slotProps={{ inputLabel: { shrink: true } }}
                                         value={data.fecha_fin}
                                         onChange={(e) => setData('fecha_fin', e.target.value)}
                                         error={!!errors.fecha_fin}
@@ -347,43 +355,79 @@ export default function Index({ auth, torneos }) {
                                     )}
                                 </Stack>
 
-                               {data.tipo_competicion === 'GRUPOS_ELIMINACION' && (() => {
-    const total = Number(data.cantidad_grupos) * Number(data.clasificados_por_grupo);
-    const valido = total >= 2 && (total & (total - 1)) === 0;
-    const ronda = { 2: 'Final', 4: 'Semifinales', 8: 'Cuartos de final', 16: 'Octavos de final' }[total];
+                                {data.tipo_competicion === 'GRUPOS_ELIMINACION' && (() => {
+                                    const total = Number(data.cantidad_grupos) * Number(data.clasificados_por_grupo);
+                                    const valido = total >= 2 && (total & (total - 1)) === 0;
+                                    const ronda = { 2: 'Final', 4: 'Semifinales', 8: 'Cuartos de final', 16: 'Octavos de final' }[total];
 
-    return (
-        <Stack spacing={1.5}>
-            <Stack direction="row" spacing={2}>
-                <TextField
-                    label="Cantidad de Grupos"
-                    type="number"
-                    fullWidth
-                    slotProps={{ htmlInput: { min: 2, max: 26 } }}
-                    value={data.cantidad_grupos}
-                    onChange={(e) => setData('cantidad_grupos', e.target.value)}
-                    error={!!errors.cantidad_grupos}
-                    helperText={errors.cantidad_grupos}
-                />
-                <TextField
-                    label="Clasifican por Grupo"
-                    type="number"
-                    fullWidth
-                    slotProps={{ htmlInput: { min: 1, max: 4 } }}
-                    value={data.clasificados_por_grupo}
-                    onChange={(e) => setData('clasificados_por_grupo', e.target.value)}
-                    error={!!errors.clasificados_por_grupo}
-                    helperText={errors.clasificados_por_grupo}
-                />
-            </Stack>
-            <Alert severity={valido ? 'success' : 'warning'}>
-                {valido
-                    ? `${total} equipos pasan a la fase final, empieza en ${ronda}.`
-                    : `${total || 0} equipos no forman llaves. Usa un total de 2, 4, 8 o 16.`}
-            </Alert>
-        </Stack>
-    );
-})()}
+                                    return (
+                                        <Stack spacing={1.5}>
+                                            <Stack direction="row" spacing={2}>
+                                                <TextField
+                                                    label="Cantidad de Grupos"
+                                                    type="number"
+                                                    fullWidth
+                                                    slotProps={{ htmlInput: { min: 2, max: 26 } }}
+                                                    value={data.cantidad_grupos}
+                                                    onChange={(e) => setData('cantidad_grupos', e.target.value)}
+                                                    error={!!errors.cantidad_grupos}
+                                                    helperText={errors.cantidad_grupos}
+                                                />
+                                                <TextField
+                                                    label="Clasifican por Grupo"
+                                                    type="number"
+                                                    fullWidth
+                                                    slotProps={{ htmlInput: { min: 1, max: 4 } }}
+                                                    value={data.clasificados_por_grupo}
+                                                    onChange={(e) => setData('clasificados_por_grupo', e.target.value)}
+                                                    error={!!errors.clasificados_por_grupo}
+                                                    helperText={errors.clasificados_por_grupo}
+                                                />
+                                            </Stack>
+                                            <Alert severity={valido ? 'success' : 'warning'}>
+                                                {valido
+                                                    ? `${total} equipos pasan a la fase final, empieza en ${ronda}.`
+                                                    : `${total || 0} equipos no forman llaves. Usa un total de 2, 4, 8 o 16.`}
+                                            </Alert>
+                                        </Stack>
+                                    );
+                                })()}
+
+                                {data.tipo_competicion === 'LIGA' && (() => {
+                                    const cupos = Number(data.clasificados_liga) || 1;
+                                    const rondas = {
+                                        1: 'Sin Play-offs: el 1.° de la tabla general es campeón directo.',
+                                        2: 'Los 2 primeros disputan la Final.',
+                                        4: 'Los 4 primeros clasifican a Semifinales (1.° vs 4.° y 2.° vs 3.°).',
+                                        8: 'Los 8 primeros clasifican a Cuartos de Final.',
+                                        16: 'Los 16 primeros clasifican a Octavos de Final.',
+                                    };
+
+                                    return (
+                                        <Stack spacing={1.5}>
+                                            <FormControl fullWidth error={!!errors.clasificados_liga}>
+                                                <InputLabel id="clasificados_liga-label">Clasificados a Play-offs (Liguilla)</InputLabel>
+                                                <Select
+                                                    labelId="clasificados_liga-label"
+                                                    id="clasificados_liga"
+                                                    value={cupos}
+                                                    label="Clasificados a Play-offs (Liguilla)"
+                                                    onChange={(e) => setData('clasificados_liga', Number(e.target.value))}
+                                                >
+                                                    <MenuItem value={1}>Sin Play-offs (Campeón directo por puntos)</MenuItem>
+                                                    <MenuItem value={2}>Top 2 (Final directa)</MenuItem>
+                                                    <MenuItem value={4}>Top 4 (Semifinales)</MenuItem>
+                                                    <MenuItem value={8}>Top 8 (Cuartos de Final)</MenuItem>
+                                                    <MenuItem value={16}>Top 16 (Octavos de Final)</MenuItem>
+                                                </Select>
+                                                {errors.clasificados_liga && <FormHelperText>{errors.clasificados_liga}</FormHelperText>}
+                                            </FormControl>
+                                            <Alert severity={cupos > 1 ? 'info' : 'success'}>
+                                                {rondas[cupos]}
+                                            </Alert>
+                                        </Stack>
+                                    );
+                                })()}
 
                                 <div className="border-t pt-2">
                                     <h4 className="text-sm font-semibold text-gray-700 mb-2">Reglas de Juego</h4>

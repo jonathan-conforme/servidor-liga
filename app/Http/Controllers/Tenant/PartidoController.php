@@ -14,13 +14,15 @@ use App\Models\Tenant\Torneo;
 use App\Services\Tenant\FixtureService;
 use App\Services\Tenant\PlayoffService;
 use Illuminate\Http\Request;
+use App\Services\Tenant\TorneoService;
 use Inertia\Inertia;
 
 class PartidoController extends Controller
 {
     public function __construct(
         protected FixtureService $fixtureService,
-        protected PlayoffService $playoffService
+        protected PlayoffService $playoffService,
+        protected TorneoService $torneoService
     ) {}
 
     public function index(Request $request)
@@ -28,8 +30,10 @@ class PartidoController extends Controller
         $torneos = Torneo::orderBy('created_at', 'desc')->get();
         $torneoId = $request->input('torneo_id');
         $torneoSeleccionado = $torneoId ? Torneo::find($torneoId) : $torneos->first();
-
+        $jornadas = collect();
         $jornadasConPartidos = collect();
+        $categorias = collect();
+        $jornadaIdSeleccionada = 'todas';
         $categorias = collect();
         $categoriaIdSeleccionada = null;
 
@@ -49,16 +53,35 @@ class PartidoController extends Controller
                     ? $reqCat
                     : $categorias->first()->id;
             }
+            // 1. Listado ligero de jornadas para llenar el selector (Select) en la vista
+            $jornadas = Jornada::where('torneo_id', $torneoSeleccionado->id)
+                ->when($categoriaIdSeleccionada, fn ($q) => $q->where('categoria_id', $categoriaIdSeleccionada))
+                ->orderBy('numero', 'asc')
+                ->get(['id', 'numero', 'nombre', 'estado']);
 
+            // 2. Detectar qué jornada mostrar (desde la URL o la primera pendiente por defecto)
+            $reqJornada = $request->input('jornada_id');
+
+            if ($reqJornada === 'todas') {
+                $jornadaIdSeleccionada = 'todas';
+            } elseif ($reqJornada && $jornadas->contains('id', (int) $reqJornada)) {
+                $jornadaIdSeleccionada = (int) $reqJornada;
+            } else {
+                $jornadaActual = $jornadas->firstWhere('estado', '!=', 'FINALIZADA') ?? $jornadas->last();
+                $jornadaIdSeleccionada = $jornadaActual?->id ?? 'todas';
+            }
+            // 3. Cargar SOLO la jornada filtrada (o todas) con sus partidos ordenados por hora
             $jornadasConPartidos = Jornada::with([
-                'partidos.equipoLocal',
-                'partidos.equipoVisitante',
-                'partidos.arbitros',
-                'partidos.grupo',
-                'partidos.categoria',
+                'partidos' => function ($query) {
+                    $query->with(['equipoLocal', 'equipoVisitante', 'arbitros', 'grupo', 'categoria'])
+                        ->orderByRaw('fecha_partido IS NULL ASC') // Manda los partidos sin hora al final
+                        ->orderBy('fecha_partido', 'asc')        // Ordena del más temprano al más tarde
+                        ->orderBy('id', 'asc');                  // Desempate si dos partidos son a la misma hora
+                },
             ])
                 ->where('torneo_id', $torneoSeleccionado->id)
                 ->when($categoriaIdSeleccionada, fn ($q) => $q->where('categoria_id', $categoriaIdSeleccionada))
+                ->when($jornadaIdSeleccionada !== 'todas', fn ($q) => $q->where('id', $jornadaIdSeleccionada))
                 ->orderBy('numero', 'asc')
                 ->get();
 
@@ -96,14 +119,16 @@ class PartidoController extends Controller
             : ['aplica' => false];
 
         return Inertia::render('Tenant/Partidos/Index', [
-            'torneos'                 => $torneos,
-            'torneoSeleccionado'      => $torneoSeleccionado,
-            'categorias'              => $categorias,
-            'categoriaIdSeleccionada' => $categoriaIdSeleccionada ?? '',
-            'jornadasConPartidos'     => $jornadasConPartidos,
-            'fixture'                 => $fixture,
-            'playoffs'                => $playoffs,
-            'arbitros'                => Arbitro::where('activo', true)
+            'torneos'                    => $torneos,
+            'torneoSeleccionado'         => $torneoSeleccionado,
+            'categorias'                 => $categorias,
+            'categoriaIdSeleccionada'    => $categoriaIdSeleccionada ?? '',
+            'jornadas'                   => $jornadas,
+            'jornadaIdSeleccionada'      => $jornadaIdSeleccionada,
+            'jornadasConPartidos'        => $jornadasConPartidos,
+            'fixture'                    => $fixture,
+            'playoffs'                   => $playoffs,
+            'arbitros'                   => Arbitro::where('activo', true)
                 ->orderBy('apellidos')
                 ->get(['id', 'nombres', 'apellidos']),
         ]);
@@ -127,11 +152,11 @@ class PartidoController extends Controller
     public function generarPlayoffs(Request $request)
     {
         $data = $request->validate([
-            'torneo_id'                    => ['required', 'integer', 'exists:torneos,id'],
-            'categoria_id'                 => ['nullable', 'integer', 'exists:categorias,id'],
-            'fase'                         => ['required', 'string', 'in:OCTAVOS,CUARTOS,SEMIFINAL,FINAL'],
-            'llaves'                       => ['required', 'array', 'min:1'],
-            'llaves.*.equipo_local_id'     => ['required', 'integer', 'exists:equipos,id'],
+            'torneo_id' => ['required', 'integer', 'exists:torneos,id'],
+            'categoria_id' => ['nullable', 'integer', 'exists:categorias,id'],
+            'fase' => ['required', 'string', 'in:OCTAVOS,CUARTOS,SEMIFINAL,FINAL'],
+            'llaves' => ['required', 'array', 'min:1'],
+            'llaves.*.equipo_local_id' => ['required', 'integer', 'exists:equipos,id'],
             'llaves.*.equipo_visitante_id' => ['required', 'integer', 'exists:equipos,id'],
         ]);
 
@@ -148,7 +173,7 @@ class PartidoController extends Controller
     public function deshacerPlayoffs(Request $request)
     {
         $data = $request->validate([
-            'torneo_id'    => ['required', 'integer', 'exists:torneos,id'],
+            'torneo_id' => ['required', 'integer', 'exists:torneos,id'],
             'categoria_id' => ['nullable', 'integer', 'exists:categorias,id'],
         ]);
 
@@ -164,25 +189,8 @@ class PartidoController extends Controller
     {
         $partido->update($request->validated());
 
-        $torneo = Torneo::find($partido->torneo_id);
-        $pendientes = Partido::where('torneo_id', $partido->torneo_id)
-            ->where('estado', '!=', 'FINALIZADO')
-            ->exists();
-
-        if (! $pendientes && $torneo) {
-            if ($torneo->tipo_competicion === 'LIGA') {
-                $torneo->update(['estado' => 'FINALIZADO']);
-            } else {
-                // En torneos eliminatorios, solo se finaliza cuando ya se jugó la FINAL
-                $finalJugada = Partido::where('torneo_id', $torneo->id)
-                    ->where('fase', 'FINAL')
-                    ->where('estado', 'FINALIZADO')
-                    ->exists();
-
-                if ($finalJugada) {
-                    $torneo->update(['estado' => 'FINALIZADO']);
-                }
-            }
+        if ($partido->estado === 'FINALIZADO') {
+            $this->torneoService->verificarYCerrarTorneo($partido);
         }
 
         return back()->with('success', 'Partido actualizado correctamente.');

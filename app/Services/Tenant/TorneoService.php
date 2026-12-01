@@ -6,6 +6,7 @@ use App\Models\Tenant\EquipoTorneo;
 use App\Models\Tenant\Partido;
 use App\Models\Tenant\Grupo;
 use App\Models\Tenant\Torneo;
+use App\Models\Tenant\Jornada;
 use Illuminate\Support\Facades\DB;
 
 class TorneoService
@@ -66,6 +67,70 @@ class TorneoService
             }
         });
     }
+
+    /**
+     * Verifica si el partido recién finalizado completa su jornada y/o toda la temporada,
+     * cerrándolos automáticamente a FINALIZADO.
+     */
+    public function verificarYCerrarTorneo(Partido $partido): void
+    {
+        // 1. Cerrar la jornada si ya no quedan partidos pendientes en ella
+        if ($partido->jornada_id) {
+            $pendientesJornada = Partido::where('jornada_id', $partido->jornada_id)
+                ->where('estado', '!=', 'FINALIZADO')
+                ->exists();
+
+            if (! $pendientesJornada) {
+                Jornada::where('id', $partido->jornada_id)
+                    ->update(['estado' => 'FINALIZADA']);
+            }
+        }
+
+        // 2. Verificar si el torneo completo ya terminó
+        $torneo = Torneo::find($partido->torneo_id);
+        if (! $torneo || $torneo->estado === 'FINALIZADO') {
+            return;
+        }
+
+        $hayPartidosPendientes = Partido::where('torneo_id', $torneo->id)
+            ->where('estado', '!=', 'FINALIZADO')
+            ->exists();
+
+        if ($hayPartidosPendientes) {
+            return;
+        }
+
+        if ($torneo->tipo_competicion === 'LIGA' && (int) ($torneo->clasificados_liga ?? 1) <= 1) {
+            $this->cerrarTorneo($torneo);
+            return;
+        }
+
+        // En torneos con eliminación: cerrar cuando TODAS las categorías con partidos finalizaron su FINAL
+        $categoriasConPartidos = Partido::where('torneo_id', $torneo->id)
+            ->whereNotNull('categoria_id')
+            ->distinct()
+            ->pluck('categoria_id');
+
+        $categoriasConFinalTerminada = Partido::where('torneo_id', $torneo->id)
+            ->where('fase', 'FINAL')
+            ->where('estado', 'FINALIZADO')
+            ->whereNotNull('categoria_id')
+            ->distinct()
+            ->pluck('categoria_id');
+
+        if ($categoriasConPartidos->isNotEmpty() && $categoriasConPartidos->diff($categoriasConFinalTerminada)->isEmpty()) {
+            $this->cerrarTorneo($torneo);
+        }
+    }
+
+    private function cerrarTorneo(Torneo $torneo): void
+    {
+        $torneo->update([
+            'estado'    => 'FINALIZADO',
+            'fecha_fin' => $torneo->fecha_fin ?? now()->toDateString(),
+        ]);
+    }
+
     /**
      * Crea Grupo A, B, C... según cantidad_grupos y borra los sobrantes.
      * Con fixture generado no toca nada.

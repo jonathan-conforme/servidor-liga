@@ -43,9 +43,8 @@ class EquipoController extends Controller
 
     public function destroy(Equipo $equipo)
     {
-        $equipo->delete();
+        $this->equipoService->destroy($equipo);
 
-        // Cambiado a back() igual que en Categorías
         return back()->with('success', 'Equipo eliminado exitosamente.');
     }
 }

@@ -15,7 +15,7 @@ class Partido extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
-        'fecha_partido' => 'datetime',
+        'fecha_partido' => 'datetime:Y-m-d H:i:s',
         'goles_local' => 'integer',
         'goles_visitante' => 'integer',
         'penales_local'     => 'integer',

@@ -1,0 +1,6 @@
+[
+  {
+    "type": "sqlite",
+    "path": "c:\\Users\\jonas\\Desktop\\laravel\\servidor-liga\\database\\database.sqlite"
+  }
+]

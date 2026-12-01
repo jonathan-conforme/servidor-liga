@@ -20,6 +20,7 @@ trait ValidaFormatoTorneo
             'tipo_competicion'       => ['required', 'in:LIGA,GRUPOS_ELIMINACION,ELIMINACION_DIRECTA'],
             'cantidad_grupos'        => ['nullable', 'required_if:tipo_competicion,GRUPOS_ELIMINACION', 'integer', 'min:2', 'max:26'],
             'clasificados_por_grupo' => ['nullable', 'required_if:tipo_competicion,GRUPOS_ELIMINACION', 'integer', 'min:1', 'max:4'],
+            'clasificados_liga'      => ['nullable', 'integer', 'in:1,2,4,8,16'],
             'ida_vuelta'             => ['boolean'],
             'gol_visitante'          => ['boolean'],
             'penales'                => ['boolean'],

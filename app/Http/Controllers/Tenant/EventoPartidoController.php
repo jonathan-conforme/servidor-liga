@@ -7,12 +7,14 @@ use App\Http\Requests\Tenant\Partido\StoreEventoPartidoRequest;
 use App\Models\Tenant\EventoPartido;
 use App\Models\Tenant\Partido;
 use App\Services\Tenant\EventoPartidoService;
+use App\Services\Tenant\TorneoService;
 use Inertia\Inertia;
 
 class EventoPartidoController extends Controller
 {
     public function __construct(
-        protected EventoPartidoService $eventoPartidoService
+        protected EventoPartidoService $eventoPartidoService,
+        protected TorneoService $torneoService
     ) {}
 
     public function show(Partido $partido)
@@ -39,6 +41,9 @@ class EventoPartidoController extends Controller
     public function store(StoreEventoPartidoRequest $request, Partido $partido)
     {
         $this->eventoPartidoService->registrarEvento($partido, $request->validated());
+        if ($partido->fresh()->estado === 'FINALIZADO') {
+            $this->torneoService->verificarYCerrarTorneo($partido);
+        }
 
         return back()->with('success', 'Evento registrado correctamente.');
     }

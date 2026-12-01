@@ -18,7 +18,7 @@ import Chip from '@mui/material/Chip';
 import Card from '@mui/material/Card';
 import IconButton from '@mui/material/IconButton';
 import Alert from '@mui/material/Alert';
-
+import Tooltip from '@mui/material/Tooltip';
 import AutoRenewIcon from '@mui/icons-material/AutoRenew';
 import EditIcon from '@mui/icons-material/Edit';
 import SportsScoreIcon from '@mui/icons-material/SportsScore';
@@ -27,11 +27,14 @@ import LocationOnIcon from '@mui/icons-material/LocationOn';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import AsignarArbitrosDialog from './AsignarArbitrosDialog';
 import GavelIcon from '@mui/icons-material/Gavel';
+import PlayoffBracket from './PlayoffBracket';
 
 const FASES_ELIMINATORIAS = ['OCTAVOS', 'CUARTOS', 'SEMIFINAL', 'FINAL'];
 
 export default function Index({
     torneos = [],
+    jornadas = [],
+    jornadaIdSeleccionada = 'todas',
     torneoSeleccionado = null,
     categorias = [],
     categoriaIdSeleccionada = '',
@@ -104,6 +107,17 @@ export default function Index({
             { preserveState: true }
         );
     };
+    const handleJornadaChange = (e) => {
+    router.get(
+        route('tenant.partidos.index'),
+        {
+            torneo_id: torneoSeleccionado?.id,
+            categoria_id: categoriaIdSeleccionada,
+            jornada_id: e.target.value,
+        },
+        { preserveState: true, preserveScroll: true }
+    );
+};
 
     const handleGenerarFixture = (regenerar = false) => {
         const msg = regenerar
@@ -231,7 +245,12 @@ export default function Index({
     };
 
     const esPartidoEliminatorio = FASES_ELIMINATORIAS.includes(selectedPartido?.fase);
-
+const ESTADO_UI = {
+    PROGRAMADO: { label: 'Programado', color: 'default', cta: 'Gestionar', ctaStyle: 'text-slate-700 bg-slate-100 hover:bg-slate-200 border-slate-200' },
+    EN_JUEGO:   { label: 'En juego',   color: 'primary', cta: 'En vivo',   ctaStyle: 'text-white bg-emerald-600 hover:bg-emerald-700 border-emerald-600 shadow-xs' },
+    FINALIZADO: { label: 'Finalizado', color: 'success', cta: 'Ver acta',  ctaStyle: 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-200' },
+    SUSPENDIDO: { label: 'Suspendido', color: 'error',   cta: 'Detalle',   ctaStyle: 'text-red-700 bg-red-50 hover:bg-red-100 border-red-200' },
+};
     return (
         <TenantLayout>
             <div className="p-6">
@@ -299,6 +318,24 @@ export default function Index({
                                 </Select>
                             </FormControl>
                         )}
+                        {jornadas.length > 0 && (
+    <FormControl size="small" sx={{ minWidth: 180 }}>
+        <InputLabel id="select-jornada-filtro-label">Jornada</InputLabel>
+        <Select
+            labelId="select-jornada-filtro-label"
+            value={jornadaIdSeleccionada}
+            label="Jornada"
+            onChange={handleJornadaChange}
+        >
+            <MenuItem value="todas">Todas las jornadas</MenuItem>
+            {jornadas.map((j) => (
+                <MenuItem key={j.id} value={j.id}>
+                    {j.nombre || `Jornada ${j.numero}`}
+                </MenuItem>
+            ))}
+        </Select>
+    </FormControl>
+)}
 
                         {torneoSeleccionado && !fixture.existe && (
                             <Button
@@ -475,23 +512,70 @@ export default function Index({
                                                 </div>
 
                                                 {/* Estado y Edición */}
-                                                <div className="flex items-center gap-2">
-                                                    <Chip label={partido.estado} size="small" color={getEstadoColor(partido.estado)} variant="outlined" />
-                                                    <IconButton color="primary" size="small" onClick={() => openEditModal(partido)}>
-                                                        <EditIcon fontSize="small" />
-                                                    </IconButton>
-                                                    <IconButton color="secondary" size="small" onClick={() => setArbitrosPartido(partido)} title="Asignar árbitros">
-                                                        <GavelIcon fontSize="small" />
-                                                    </IconButton>
-                                                    <Link
-                                                        href={route('tenant.partidos.en-vivo', partido.id)}
-                                                        className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-xl border border-emerald-200 transition-colors"
-                                                        title="Abrir panel en vivo"
-                                                    >
-                                                        <SportsSoccerIcon fontSize="small" />
-                                                        <span>En vivo</span>
-                                                    </Link>
-                                                </div>
+{(() => {
+    const ui = ESTADO_UI[partido.estado] || ESTADO_UI.PROGRAMADO;
+    const tieneArbitros = (partido.arbitros?.length || 0) > 0;
+
+    return (
+        <div className="flex items-center justify-end gap-2 w-full md:w-auto">
+            {/* Contenedor de ancho fijo para alinear columnas */}
+            <div className="w-[108px] flex justify-end">
+                <Chip
+                    label={
+                        <span className="flex items-center gap-1.5 font-medium">
+                            {partido.estado === 'EN_JUEGO' && (
+    <span className="relative flex h-2 w-2">
+        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
+        <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
+    </span>
+)}
+                            {ui.label}
+                        </span>
+                    }
+                    size="small"
+                    color={ui.color}
+                    variant={partido.estado === 'PROGRAMADO' ? 'outlined' : 'filled'}
+                    sx={{ fontSize: '0.72rem' }}
+                />
+            </div>
+
+            {/* Acciones rápidas con Tooltip */}
+            <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg p-0.5">
+                <Tooltip title="Programar hora, cancha o estado" arrow>
+                    <IconButton
+                        size="small"
+                        color="primary"
+                        onClick={() => openEditModal(partido)}
+                    >
+                        <EditIcon sx={{ fontSize: 17 }} />
+                    </IconButton>
+                </Tooltip>
+
+                <Tooltip
+                    title={tieneArbitros ? `Árbitros asignados (${partido.arbitros.length})` : 'Asignar árbitros'}
+                    arrow
+                >
+                    <IconButton
+                        size="small"
+                        color={tieneArbitros ? 'secondary' : 'default'}
+                        onClick={() => setArbitrosPartido(partido)}
+                    >
+                        <GavelIcon sx={{ fontSize: 17 }} />
+                    </IconButton>
+                </Tooltip>
+            </div>
+
+            {/* Botón contextual según estado */}
+            <Link
+                href={route('tenant.partidos.en-vivo', partido.id)}
+                className={`inline-flex items-center justify-center gap-1.5 min-w-[104px] text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors ${ui.ctaStyle}`}
+            >
+                <SportsSoccerIcon sx={{ fontSize: 16 }} />
+                <span>{ui.cta}</span>
+            </Link>
+        </div>
+    );
+})()}
 
                                             </div>
                                         ))
@@ -688,6 +772,10 @@ export default function Index({
                     onClose={() => setArbitrosPartido(null)}
                 />
             </div>
+            <PlayoffBracket
+    jornadasConPartidos={jornadasConPartidos}
+    onEdit={openEditModal}
+/>
         </TenantLayout>
     );
 }

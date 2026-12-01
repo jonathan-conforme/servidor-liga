@@ -83,7 +83,7 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
     const esFinalizado = partido.estado === 'FINALIZADO';
     const tienePenales = esEnPenales || (partido.penales_local !== null && partido.penales_visitante !== null); // [PENALES] Para mostrar marcador de penales en curso o finalizado
 
-    const { data, setData, post, processing, reset } = useForm({
+    const { data, setData, post, processing, reset, errors, clearErrors } = useForm({
         tipo: '',
         minuto: '',
         equipo_id: '',
@@ -102,6 +102,7 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
 
     const abrirFormulario = (tipo, equipoId = null) => {
         if (esFinalizado) return;
+        clearErrors();
         setModalTipo(tipo);
         setData({
             tipo: tipo,
@@ -116,6 +117,7 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
 
     const cerrarModal = () => {
         setOpenModal(false);
+        clearErrors();
         reset();
     };
 
@@ -278,12 +280,12 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                                         partido.estado === 'EN_JUEGO'
                                             ? '#10b981'
                                             : partido.estado === 'ENTRETIEMPO'
-                                            ? '#f59e0b'
-                                            : partido.estado === 'EN_PENALES' // [PENALES] Color púrpura para tanda de penales
-                                            ? '#8b5cf6'
-                                            : partido.estado === 'FINALIZADO'
-                                            ? '#ef4444'
-                                            : '#6366f1',
+                                                ? '#f59e0b'
+                                                : partido.estado === 'EN_PENALES' // [PENALES] Color púrpura para tanda de penales
+                                                    ? '#8b5cf6'
+                                                    : partido.estado === 'FINALIZADO'
+                                                        ? '#ef4444'
+                                                        : '#6366f1',
                                 }}
                             />
                         </div>
@@ -496,9 +498,8 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                                     <div key={ev.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
                                         <div className="flex items-center gap-3">
                                             <span
-                                                className={`w-10 h-10 rounded-lg font-bold flex items-center justify-center text-xs shrink-0 ${
-                                                    esPenal ? 'bg-purple-50 text-purple-600' : 'bg-indigo-50 text-indigo-600'
-                                                }`}
+                                                className={`w-10 h-10 rounded-lg font-bold flex items-center justify-center text-xs shrink-0 ${esPenal ? 'bg-purple-50 text-purple-600' : 'bg-indigo-50 text-indigo-600'
+                                                    }`}
                                             >
                                                 {esPenal ? 'PEN' : ev.minuto ? `${ev.minuto}'` : '--'}
                                             </span>
@@ -539,7 +540,10 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                             fullWidth
                             label="Equipo"
                             value={data.equipo_id}
+                            error={Boolean(errors.equipo_id)}
+                            helperText={errors.equipo_id}
                             onChange={(e) => {
+                                clearErrors('equipo_id', 'jugador_id', 'jugador_ingresa_id');
                                 setData((prev) => ({
                                     ...prev,
                                     equipo_id: e.target.value,
@@ -586,7 +590,12 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                                 type="number"
                                 label="Minuto del evento"
                                 value={data.minuto}
-                                onChange={(e) => setData('minuto', e.target.value)}
+                                error={Boolean(errors.minuto)}
+                                helperText={errors.minuto}
+                                onChange={(e) => {
+                                    clearErrors('minuto');
+                                    setData('minuto', e.target.value);
+                                }}
                             />
                         )}
 
@@ -597,11 +606,16 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                                 modalTipo === 'CAMBIO'
                                     ? 'Jugador que SALE'
                                     : esModalPenal
-                                    ? 'Jugador que COBRA' // [PENALES] Etiqueta específica para el cobrador
-                                    : 'Jugador'
+                                        ? 'Jugador que COBRA' // [PENALES] Etiqueta específica para el cobrador
+                                        : 'Jugador'
                             }
                             value={data.jugador_id}
-                            onChange={(e) => setData('jugador_id', e.target.value)}
+                            error={Boolean(errors.jugador_id)}
+                            helperText={errors.jugador_id}
+                            onChange={(e) => {
+                                clearErrors('jugador_id');
+                                setData('jugador_id', e.target.value);
+                            }}
                         >
                             {jugadoresDelEquipo.map((j) => (
                                 <MenuItem key={j.id} value={j.id}>
@@ -616,7 +630,12 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                                 fullWidth
                                 label="Jugador que ENTRA"
                                 value={data.jugador_ingresa_id}
-                                onChange={(e) => setData('jugador_ingresa_id', e.target.value)}
+                                error={Boolean(errors.jugador_ingresa_id)}
+                                helperText={errors.jugador_ingresa_id}
+                                onChange={(e) => {
+                                    clearErrors('jugador_ingresa_id');
+                                    setData('jugador_ingresa_id', e.target.value);
+                                }}
                             >
                                 {jugadoresDelEquipo.map((j) => (
                                     <MenuItem key={j.id} value={j.id}>

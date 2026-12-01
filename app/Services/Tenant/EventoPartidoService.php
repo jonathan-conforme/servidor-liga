@@ -169,16 +169,22 @@ class EventoPartidoService
         }
 
         $partido->save();
-        // [PENALES - IMPLEMENTADO] Marca la jornada como FINALIZADA automáticamente cuando todos sus partidos terminan
-        if ($partido->estado === 'FINALIZADO' && $partido->jornada_id) {
-            $quedanPendientes = Partido::where('jornada_id', $partido->jornada_id)
-                ->where('estado', '!=', 'FINALIZADO')
-                ->exists();
-
-            if (! $quedanPendientes) {
-                $partido->jornada()->update(['estado' => 'FINALIZADA']);
-            }
+        
+        if ($partido->estado === 'FINALIZADO') {
+            app(TorneoService::class)->verificarYCerrarTorneo($partido);
         }
+        // [PENALES - IMPLEMENTADO] Marca la jornada como FINALIZADA automáticamente cuando todos sus partidos terminan
+
+
+        //if ($partido->estado === 'FINALIZADO' && $partido->jornada_id) {
+          //  $quedanPendientes = Partido::where('jornada_id', $partido->jornada_id)
+            //    ->where('estado', '!=', 'FINALIZADO')
+              //  ->exists();
+
+            //if (! $quedanPendientes) {
+              //  $partido->jornada()->update(['estado' => 'FINALIZADA']);
+            //}
+       // }
     }
 
     /**

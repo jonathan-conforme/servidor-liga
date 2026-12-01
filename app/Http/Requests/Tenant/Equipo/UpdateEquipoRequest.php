@@ -38,7 +38,7 @@ class UpdateEquipoRequest extends FormRequest
             'telefono'          => ['nullable', 'string', 'max:50'],
             'email'             => ['nullable', 'email', 'max:255'],
             'activo'            => ['boolean'],
-            'escudo'            => ['nullable', 'string']
+            'escudo'            => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 }

@@ -3,6 +3,8 @@
 namespace App\Services\Tenant;
 
 use App\Models\Tenant\Equipo;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class EquipoService
@@ -18,12 +20,28 @@ class EquipoService
         $data['tenant_id'] = auth()->user()->tenant_id;
         $data['slug'] = Str::slug($data['nombre']);
 
+        if (isset($data['escudo']) && $data['escudo'] instanceof UploadedFile) {
+            $data['escudo'] = $data['escudo']->store('equipos/escudos', 'public');
+        } else {
+            unset($data['escudo']);
+        }
+
         return Equipo::create($data);
     }
 
     public function update(Equipo $equipo, array $data)
     {
         $data['slug'] = Str::slug($data['nombre']);
+
+        if (isset($data['escudo']) && $data['escudo'] instanceof UploadedFile) {
+            if ($equipo->escudo && Storage::disk('public')->exists($equipo->escudo)) {
+                Storage::disk('public')->delete($equipo->escudo);
+            }
+            $data['escudo'] = $data['escudo']->store('equipos/escudos', 'public');
+        } else {
+            unset($data['escudo']);
+        }
+
         $equipo->update($data);
 
         return $equipo;
@@ -31,6 +49,9 @@ class EquipoService
 
     public function destroy(Equipo $equipo)
     {
+        if ($equipo->escudo && Storage::disk('public')->exists($equipo->escudo)) {
+            Storage::disk('public')->delete($equipo->escudo);
+        }
         $equipo->delete();
     }
 }
