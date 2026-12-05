@@ -7,18 +7,23 @@ use App\Http\Controllers\SuperAdmin\PlanController;
 use App\Http\Controllers\SuperAdmin\SuscripcionController;
 use App\Http\Controllers\SuperAdmin\TenantController;
 use App\Http\Controllers\Tenant\ArbitroController;
+use App\Http\Controllers\Tenant\CampeonController;
 use App\Http\Controllers\Tenant\CategoriaController;
 use App\Http\Controllers\Tenant\ConfiguracionController;
 use App\Http\Controllers\Tenant\EquipoController;
 use App\Http\Controllers\Tenant\EventoPartidoController;
+use App\Http\Controllers\Tenant\GaleriaController;
 use App\Http\Controllers\Tenant\GoleadorController;
 use App\Http\Controllers\Tenant\InscripcionController;
 use App\Http\Controllers\Tenant\JornadaController;
 use App\Http\Controllers\Tenant\JugadorController;
+use App\Http\Controllers\Tenant\NoticiaController;
 use App\Http\Controllers\Tenant\PartidoArbitroController;
 use App\Http\Controllers\Tenant\PartidoController;
+use App\Http\Controllers\Tenant\PatrocinadorController;
 use App\Http\Controllers\Tenant\TablaPosicionesController;
 use App\Http\Controllers\Tenant\TorneoController;
+use App\Http\Controllers\Tenant\TransferenciaController;
 use App\Http\Controllers\Tenant\UsuarioController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -172,6 +177,26 @@ Route::middleware(['auth', 'role:Administrador Liga|Editor|Operador'])
                 ->only(['index', 'store', 'update'])
                 ->parameters(['usuarios' => 'usuario']);
             Route::patch('usuarios/{usuario}/estado', [UsuarioController::class, 'estado'])->name('usuarios.estado');
+
         });
+        Route::resource('campeones', CampeonController::class)
+            ->parameters(['campeones' => 'campeon'])
+            ->except(['create', 'show', 'edit']);
+
+        Route::resource('noticias', NoticiaController::class)
+            ->except(['create', 'show', 'edit']);
+
+        Route::resource('galerias', GaleriaController::class)
+            ->except(['create', 'show', 'edit']);
+        Route::delete('fotos/{foto}', [GaleriaController::class, 'destroyFoto'])
+            ->name('fotos.destroy');
+
+        Route::resource('patrocinadores', PatrocinadorController::class)
+            ->parameters(['patrocinadores' => 'patrocinador'])
+            ->except(['create', 'show', 'edit']);
+
+        Route::resource('transferencias', TransferenciaController::class)
+            ->except(['create', 'show', 'edit']);
+
     });
 require __DIR__.'/auth.php';

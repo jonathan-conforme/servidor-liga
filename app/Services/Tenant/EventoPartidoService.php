@@ -2,9 +2,11 @@
 
 namespace App\Services\Tenant;
 
+use App\Events\EventoPartidoEnVivo;
 use App\Models\Tenant\EventoPartido;
 use App\Models\Tenant\Partido;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -55,18 +57,18 @@ class EventoPartidoService
         }
 
         return DB::transaction(function () use ($partido, $datos) {
-            // Asigna tenant_id si el modelo lo requiere
-            if (auth()->check() && auth()->user()->tenant_id) {
-                $datos['tenant_id'] = auth()->user()->tenant_id;
-            }
+
+            $datos['tenant_id'] = $datos['tenant_id']
+                    ?? $partido->tenant_id
+                    ?? (auth()->check() ? auth()->user()->tenant_id : null);
 
             // [PENALES - IMPLEMENTADO] Los eventos de tanda de penales no llevan minuto reglamentario
-            if (in_array($datos['tipo'], ['PENAL_ANOTADO', 'PENAL_FALLADO', 'FIN_PENALES'], true)) {
+            if (in_array($datos['tipo'], ['INICIO', 'ENTRETIEMPO', 'FIN', 'PENAL_ANOTADO', 'PENAL_FALLADO', 'FIN_PENALES'], true)) {
                 $datos['minuto'] = null;
             }
 
             $evento = $partido->eventos()->create($datos);
-            $this->recalcularPartido($partido, $datos['tipo']);
+            $this->recalcularPartido($partido, $datos['tipo'], false, $evento);
 
             return $evento;
         });
@@ -92,7 +94,7 @@ class EventoPartidoService
     /**
      * Lógica de dominio para recalcular marcadores y cambiar estados.
      */
-    public function recalcularPartido(Partido $partido, string $ultimoTipo, bool $fueEliminacion = false): void
+    public function recalcularPartido(Partido $partido, string $ultimoTipo, bool $fueEliminacion = false, ?EventoPartido $eventoRecienCreado = null): void
     {
         // [PENALES - IMPLEMENTADO] Movemos el cálculo de goles antes del cambio de estado para evaluar empates al recibir 'FIN'
         $golesLocal = 0;
@@ -169,22 +171,63 @@ class EventoPartidoService
         }
 
         $partido->save();
-        
+
         if ($partido->estado === 'FINALIZADO') {
             app(TorneoService::class)->verificarYCerrarTorneo($partido);
         }
+
+        // Armar detalle del jugador y minuto si aplica
+        $descripcionAlerta = null;
+        if (! $fueEliminacion && $eventoRecienCreado) {
+            $eventoRecienCreado->loadMissing([
+                'jugador:id,nombres,apellidos',
+                'equipo:id,nombre',
+            ]);
+
+            $nombreJugador = trim(
+                ($eventoRecienCreado->jugador?->nombres ?? '').' '.
+                ($eventoRecienCreado->jugador?->apellidos ?? '')
+            );
+
+            $partes = array_filter([
+                $nombreJugador ?: null,
+                $eventoRecienCreado->minuto ? "{$eventoRecienCreado->minuto}'" : null,
+                $eventoRecienCreado->equipo?->nombre,
+            ]);
+
+            if (! empty($partes)) {
+                $descripcionAlerta = implode(' • ', $partes);
+            }
+        }
+
+        $tipoNotificacion = match (true) {
+            $fueEliminacion => 'ACTUALIZACION',
+            $ultimoTipo === 'FIN' && $partido->estado === 'EN_PENALES' => 'PENALES_INICIO',
+            default => $ultimoTipo,
+        };
+
+        // Ejecutar SOLO cuando MySQL haya confirmado el COMMIT de los goles y eventos
+        DB::afterCommit(function () use ($partido, $tipoNotificacion, $descripcionAlerta) {
+            if ($partido->tenant_id) {
+                $claveVersion = "portal_liga_ver:{$partido->tenant_id}";
+
+                Cache::add($claveVersion, 1);   // la crea solo si no existe
+                Cache::increment($claveVersion); // ahora sí sube: 2, 3, 4...
+            }
+
+            event(new EventoPartidoEnVivo($partido->fresh(), $tipoNotificacion, $descripcionAlerta));
+        });
         // [PENALES - IMPLEMENTADO] Marca la jornada como FINALIZADA automáticamente cuando todos sus partidos terminan
 
+        // if ($partido->estado === 'FINALIZADO' && $partido->jornada_id) {
+        //  $quedanPendientes = Partido::where('jornada_id', $partido->jornada_id)
+        //    ->where('estado', '!=', 'FINALIZADO')
+        //  ->exists();
 
-        //if ($partido->estado === 'FINALIZADO' && $partido->jornada_id) {
-          //  $quedanPendientes = Partido::where('jornada_id', $partido->jornada_id)
-            //    ->where('estado', '!=', 'FINALIZADO')
-              //  ->exists();
-
-            //if (! $quedanPendientes) {
-              //  $partido->jornada()->update(['estado' => 'FINALIZADA']);
-            //}
-       // }
+        // if (! $quedanPendientes) {
+        //  $partido->jornada()->update(['estado' => 'FINALIZADA']);
+        // }
+        // }
     }
 
     /**

@@ -22,6 +22,11 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+import WorkspacePremiumOutlinedIcon from '@mui/icons-material/WorkspacePremiumOutlined';
+import SwapHorizOutlinedIcon from '@mui/icons-material/SwapHorizOutlined';
+import NewspaperOutlinedIcon from '@mui/icons-material/NewspaperOutlined';
+import CollectionsOutlinedIcon from '@mui/icons-material/CollectionsOutlined';
+import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 
 export default function TenantLayout({ header, children }) {
     // 1. Obtención segura de propiedades globales
@@ -52,18 +57,24 @@ const puede = (permiso) => {
 
 // 3. Estructura del menú vinculada exactamente con el backend
 const navigationLinks = [
-    { name: 'Categorías',    route: 'tenant.categorias.index',    icon: <CategoryOutlinedIcon fontSize="small" />, perm: 'categorias.ver' },
-    { name: 'Torneos',       route: 'tenant.torneos.index',       icon: <EmojiEventsOutlinedIcon fontSize="small" />, perm: 'torneos.ver' },
-    { name: 'Equipos',       route: 'tenant.equipos.index',       icon: <GroupsOutlinedIcon fontSize="small" />, perm: 'equipos.ver' },
-    { name: 'Jugadores',     route: 'tenant.jugadores.index',     icon: <PersonOutlinedIcon fontSize="small" />, perm: 'jugadores.ver' },
-    { name: 'Jornadas',      route: 'tenant.jornadas.index',      icon: <CalendarMonthOutlinedIcon fontSize="small" />, perm: 'jornadas.ver' },
-    { name: 'Inscripciones', route: 'tenant.inscripciones.index', icon: <HowToRegOutlinedIcon fontSize="small" />, perm: 'inscripciones.ver' },
-    { name: 'Partidos',      route: 'tenant.partidos.index',      icon: <CalendarMonthOutlinedIcon fontSize="small" />, perm: 'partidos.ver' },
-    { name: 'Árbitros',      route: 'tenant.arbitros.index',      icon: <MilitaryTechOutlinedIcon fontSize="small" />, perm: 'arbitros.ver' },
-    { name: 'Usuarios',      route: 'tenant.usuarios.index',      icon: <ManageAccountsOutlinedIcon fontSize="small" />, requiredRole: 'Administrador Liga' },
-    { name: 'Configuración', route: 'tenant.configuracion.index', icon: <SettingsOutlinedIcon fontSize="small" />,       requiredRole: 'Administrador Liga' },
-    { name: 'Tablas',        route: 'tenant.tablas.index',        icon: <LeaderboardOutlinedIcon fontSize="small" />, perm: 'partidos.ver'},
-    { name: 'Goleadores',    route: 'tenant.goleadores.index',     icon: <MilitaryTechOutlinedIcon fontSize="small" />, perm: 'partidos.ver' },
+    { name: 'Categorías',     route: 'tenant.categorias.index',     icon: <CategoryOutlinedIcon fontSize="small" />,         perm: 'categorias.ver' },
+    { name: 'Torneos',        route: 'tenant.torneos.index',        icon: <EmojiEventsOutlinedIcon fontSize="small" />,      perm: 'torneos.ver' },
+    { name: 'Equipos',        route: 'tenant.equipos.index',        icon: <GroupsOutlinedIcon fontSize="small" />,           perm: 'equipos.ver' },
+    { name: 'Jugadores',      route: 'tenant.jugadores.index',      icon: <PersonOutlinedIcon fontSize="small" />,           perm: 'jugadores.ver' },
+    { name: 'Transferencias', route: 'tenant.transferencias.index', icon: <SwapHorizOutlinedIcon fontSize="small" />,        perm: 'jugadores.ver' },
+    { name: 'Jornadas',       route: 'tenant.jornadas.index',       icon: <CalendarMonthOutlinedIcon fontSize="small" />,    perm: 'jornadas.ver' },
+    { name: 'Inscripciones',  route: 'tenant.inscripciones.index',  icon: <HowToRegOutlinedIcon fontSize="small" />,         perm: 'inscripciones.ver' },
+    { name: 'Partidos',       route: 'tenant.partidos.index',       icon: <CalendarMonthOutlinedIcon fontSize="small" />,    perm: 'partidos.ver' },
+    { name: 'Árbitros',       route: 'tenant.arbitros.index',       icon: <MilitaryTechOutlinedIcon fontSize="small" />,     perm: 'arbitros.ver' },
+    { name: 'Tablas',         route: 'tenant.tablas.index',         icon: <LeaderboardOutlinedIcon fontSize="small" />,      perm: 'partidos.ver' },
+    { name: 'Goleadores',     route: 'tenant.goleadores.index',     icon: <MilitaryTechOutlinedIcon fontSize="small" />,     perm: 'partidos.ver' },
+    { name: 'Campeones',      route: 'tenant.campeones.index',      icon: <WorkspacePremiumOutlinedIcon fontSize="small" />, perm: 'torneos.ver' },
+    { name: 'Noticias',       route: 'tenant.noticias.index',       icon: <NewspaperOutlinedIcon fontSize="small" />,        requiredRole: 'Administrador Liga' },
+    { name: 'Galerías',       route: 'tenant.galerias.index',       icon: <CollectionsOutlinedIcon fontSize="small" />,      requiredRole: 'Administrador Liga' },
+    { name: 'Patrocinadores', route: 'tenant.patrocinadores.index', icon: <StorefrontOutlinedIcon fontSize="small" />,       requiredRole: 'Administrador Liga' },
+    { name: 'Usuarios',       route: 'tenant.usuarios.index',       icon: <ManageAccountsOutlinedIcon fontSize="small" />,   requiredRole: 'Administrador Liga' },
+    { name: 'Configuración',  route: 'tenant.configuracion.index',  icon: <SettingsOutlinedIcon fontSize="small" />,         requiredRole: 'Administrador Liga' },
+
 ].filter((link) => {
     // Si el elemento requiere un rol específico (como la sección de Usuarios)
     if (link.requiredRole) {

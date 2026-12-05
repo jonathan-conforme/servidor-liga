@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Head, useForm, router } from '@inertiajs/react';
 import TenantLayout from '@/Layouts/TenantLayout';
-
-// [DEPURADO] Un solo import agrupado para componentes de Material UI
+import { useRelojPartido } from '@/Pages/Hooks/useRelojPartido';
 import {
     Button,
     Dialog,
@@ -15,7 +14,6 @@ import {
     Chip,
 } from '@mui/material';
 
-// [DEPURADO] Un solo import agrupado usando únicamente los iconos ya verificados en tu proyecto
 import {
     SportsSoccer as SportsSoccerIcon,
     PlayArrow as PlayArrowIcon,
@@ -34,17 +32,25 @@ import {
 export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitante = [] }) {
     const [openModal, setOpenModal] = useState(false);
     const [modalTipo, setModalTipo] = useState('');
-    const [segundosTranscurridos, setSegundosTranscurridos] = useState(0);
+
+    const {
+        tiempoFormateado,
+        minutoActual: minutoActualPartido,
+        esSegundoTiempo,
+    } = useRelojPartido({
+        estado: partido.estado,
+        eventos: partido.eventos,
+        minutosPorTiempo: partido.torneo?.duracion_tiempo || 45,
+    });
 
     const eventosInicio = partido.eventos?.filter((e) => e.tipo === 'INICIO') || [];
-    const eventoInicioActual = eventosInicio[eventosInicio.length - 1];
 
     const getPeriodoTexto = () => {
         if (partido.estado === 'EN_JUEGO') {
-            return eventosInicio.length > 1 ? 'Segundo Tiempo' : 'Primer Tiempo';
+            return esSegundoTiempo ? 'Segundo Tiempo' : 'Primer Tiempo';
         }
         if (partido.estado === 'ENTRETIEMPO') return 'Entretiempo';
-        if (partido.estado === 'EN_PENALES') return 'Definición por Penales'; // [PENALES] Texto de periodo en tanda
+        if (partido.estado === 'EN_PENALES') return 'Definición por Penales';
         if (partido.estado === 'FINALIZADO') return 'Partido Finalizado';
         return 'Por Iniciar';
     };
@@ -54,34 +60,10 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
         return jugador.nombre_completo || jugador.name || `${jugador.nombres || ''} ${jugador.apellidos || ''}`.trim() || null;
     };
 
-    useEffect(() => {
-        let timer;
-        if (partido.estado === 'EN_JUEGO' && eventoInicioActual?.created_at) {
-            const calcularSegundos = () => {
-                const inicio = new Date(eventoInicioActual.created_at).getTime();
-                const ahora = new Date().getTime();
-                const diff = Math.max(0, Math.floor((ahora - inicio) / 1000));
-                setSegundosTranscurridos(diff);
-            };
-
-            calcularSegundos();
-            timer = setInterval(calcularSegundos, 1000);
-        } else {
-            setSegundosTranscurridos(0);
-        }
-
-        return () => clearInterval(timer);
-    }, [partido.estado, eventoInicioActual]);
-
-    const minutosReloj = Math.floor(segundosTranscurridos / 60);
-    const segundosReloj = segundosTranscurridos % 60;
-    const tiempoFormateado = `${String(minutosReloj).padStart(2, '0')}:${String(segundosReloj).padStart(2, '0')}`;
-    const minutoActualPartido = minutosReloj > 0 ? minutosReloj + 1 : 1;
-
     const accionesHabilitadas = partido.estado === 'EN_JUEGO' || partido.estado === 'ENTRETIEMPO';
-    const esEnPenales = partido.estado === 'EN_PENALES'; // [PENALES] Flag cuando el partido está en tanda
+    const esEnPenales = partido.estado === 'EN_PENALES';
     const esFinalizado = partido.estado === 'FINALIZADO';
-    const tienePenales = esEnPenales || (partido.penales_local !== null && partido.penales_visitante !== null); // [PENALES] Para mostrar marcador de penales en curso o finalizado
+    const tienePenales = esEnPenales || (partido.penales_local !== null && partido.penales_visitante !== null);
 
     const { data, setData, post, processing, reset, errors, clearErrors } = useForm({
         tipo: '',
@@ -98,7 +80,7 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
             ? jugadoresVisitante
             : [];
 
-    const esModalPenal = modalTipo === 'PENAL_ANOTADO' || modalTipo === 'PENAL_FALLADO'; // [PENALES] Identifica si el modal abierto es de cobro penal
+    const esModalPenal = modalTipo === 'PENAL_ANOTADO' || modalTipo === 'PENAL_FALLADO';
 
     const abrirFormulario = (tipo, equipoId = null) => {
         if (esFinalizado) return;
@@ -172,7 +154,6 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                         <span><strong className="text-red-600">AUTOGOL</strong> de {nombreJugador || 'Jugador'}</span>
                     </div>
                 );
-            // [PENALES] Renderizado en cronología para penal anotado
             case 'PENAL_ANOTADO':
                 return (
                     <div className="flex items-center gap-2">
@@ -180,7 +161,6 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                         <span><strong className="text-emerald-700">Penal Anotado</strong> — {nombreJugador || 'Cobrador'}</span>
                     </div>
                 );
-            // [PENALES] Renderizado en cronología para penal fallado/atajado
             case 'PENAL_FALLADO':
                 return (
                     <div className="flex items-center gap-2">
@@ -233,7 +213,6 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                         <span><strong className="text-slate-900">Fin del Tiempo Reglamentario</strong></span>
                     </div>
                 );
-            // [PENALES] Renderizado en cronología para el cierre de la tanda
             case 'FIN_PENALES':
                 return (
                     <div className="flex items-center gap-2">
@@ -251,7 +230,6 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
             <Head title="Partido en Vivo" />
 
             <div className="max-w-5xl mx-auto space-y-6">
-
                 {/* MARCADOR CABECERA */}
                 <div className="bg-slate-900 text-white rounded-2xl p-6 shadow-lg">
                     <div className="flex justify-between items-center mb-4 border-b border-slate-700 pb-3">
@@ -267,9 +245,8 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                                 </div>
                             )}
 
-                            {/* CHIP DE ESTADO DE ALTO CONTRASTE */}
                             <Chip
-                                label={partido.estado.replace('_', ' ')} // [PENALES] Muestra "EN PENALES" limpio sin guion bajo
+                                label={partido.estado.replace('_', ' ')}
                                 size="small"
                                 sx={{
                                     fontWeight: 'bold',
@@ -281,7 +258,7 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                                             ? '#10b981'
                                             : partido.estado === 'ENTRETIEMPO'
                                                 ? '#f59e0b'
-                                                : partido.estado === 'EN_PENALES' // [PENALES] Color púrpura para tanda de penales
+                                                : partido.estado === 'EN_PENALES'
                                                     ? '#8b5cf6'
                                                     : partido.estado === 'FINALIZADO'
                                                         ? '#ef4444'
@@ -302,7 +279,6 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                                 {partido.goles_local ?? 0} - {partido.goles_visitante ?? 0}
                             </div>
 
-                            {/* [PENALES] Marcador parcial o definitivo de la tanda de penales */}
                             {tienePenales && (
                                 <div className="mt-2 px-3 py-1 rounded-lg bg-purple-500/20 border border-purple-400/40 text-purple-200 text-sm font-bold">
                                     Penales: {partido.penales_local ?? 0} - {partido.penales_visitante ?? 0}
@@ -320,7 +296,7 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                         </div>
                     </div>
 
-                    {/* BOTONES DE CONTROL DE TIEMPO (Se ocultan al finalizar) */}
+                    {/* BOTONES DE CONTROL DE TIEMPO */}
                     {!esFinalizado && (
                         <div className="flex flex-wrap justify-center gap-3 pt-4 border-t border-slate-800">
                             {partido.estado === 'PROGRAMADO' && (
@@ -378,7 +354,6 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                                 </>
                             )}
 
-                            {/* [PENALES] Botón para cerrar la tanda una vez que exista un ganador */}
                             {esEnPenales && (
                                 <Button
                                     variant="contained"
@@ -395,7 +370,6 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                 </div>
 
                 {/* BANNERS INFORMATIVOS DE ESTADO */}
-                {/* [PENALES] Aviso cuando el partido entra en definición por penales */}
                 {esEnPenales && (
                     <div className="bg-purple-50 border border-purple-200 text-purple-800 text-sm font-semibold px-4 py-3 rounded-xl flex items-center justify-center gap-2 shadow-sm">
                         <InfoOutlinedIcon fontSize="small" className="text-purple-600" />
@@ -418,7 +392,6 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                 )}
 
                 {/* BOTONERA DE ACCIONES RÁPIDAS */}
-                {/* [PENALES] Si está en penales muestra los botones de cobro; caso contrario muestra la botonera normal */}
                 {esEnPenales ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <Button
@@ -484,7 +457,7 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                     </div>
                 )}
 
-                {/* HISTORIAL CRONOLÓGICO DE SOLO LECTURA SI ESTÁ FINALIZADO */}
+                {/* HISTORIAL CRONOLÓGICO */}
                 <div className="bg-white rounded-2xl border p-6 shadow-sm">
                     <h3 className="text-lg font-bold text-slate-800 mb-4">Cronología del Partido</h3>
 
@@ -493,13 +466,12 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                     ) : (
                         <div className="space-y-3">
                             {partido.eventos.map((ev) => {
-                                const esPenal = ev.tipo === 'PENAL_ANOTADO' || ev.tipo === 'PENAL_FALLADO'; // [PENALES] Etiqueta visual en cronología
+                                const esPenal = ev.tipo === 'PENAL_ANOTADO' || ev.tipo === 'PENAL_FALLADO';
                                 return (
                                     <div key={ev.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
                                         <div className="flex items-center gap-3">
                                             <span
-                                                className={`w-10 h-10 rounded-lg font-bold flex items-center justify-center text-xs shrink-0 ${esPenal ? 'bg-purple-50 text-purple-600' : 'bg-indigo-50 text-indigo-600'
-                                                    }`}
+                                                className={`w-10 h-10 rounded-lg font-bold flex items-center justify-center text-xs shrink-0 ${esPenal ? 'bg-purple-50 text-purple-600' : 'bg-indigo-50 text-indigo-600'}`}
                                             >
                                                 {esPenal ? 'PEN' : ev.minuto ? `${ev.minuto}'` : '--'}
                                             </span>
@@ -513,7 +485,6 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                                             </div>
                                         </div>
 
-                                        {/* SE OCULTA EL BOTÓN DE ELIMINAR SI EL PARTIDO ESTÁ FINALIZADO */}
                                         {!esFinalizado && (
                                             <IconButton size="small" color="error" onClick={() => eliminarEvento(ev.id)}>
                                                 <DeleteIcon fontSize="small" />
@@ -530,7 +501,6 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
             {/* MODAL PARA EVENTOS */}
             <Dialog open={openModal} onClose={cerrarModal} fullWidth maxWidth="xs">
                 <DialogTitle className="text-sm font-bold">
-                    {/* [PENALES] Título amigable cuando se registra un penal */}
                     {esModalPenal ? 'Registrar Cobro de Penal' : `Registrar ${modalTipo}`}
                 </DialogTitle>
                 <form onSubmit={submitEvento}>
@@ -569,7 +539,6 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                             </TextField>
                         )}
 
-                        {/* [PENALES] Selector para cambiar entre anotado o fallado dentro del modal */}
                         {esModalPenal && (
                             <TextField
                                 select
@@ -583,7 +552,6 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                             </TextField>
                         )}
 
-                        {/* [PENALES] El minuto reglamentario solo se pide fuera de la tanda de penales */}
                         {!esModalPenal && (
                             <TextField
                                 fullWidth
@@ -606,7 +574,7 @@ export default function EnVivo({ partido, jugadoresLocal = [], jugadoresVisitant
                                 modalTipo === 'CAMBIO'
                                     ? 'Jugador que SALE'
                                     : esModalPenal
-                                        ? 'Jugador que COBRA' // [PENALES] Etiqueta específica para el cobrador
+                                        ? 'Jugador que COBRA'
                                         : 'Jugador'
                             }
                             value={data.jugador_id}

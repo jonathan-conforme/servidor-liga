@@ -40,10 +40,12 @@ class EventoPartidoController extends Controller
 
     public function store(StoreEventoPartidoRequest $request, Partido $partido)
     {
+       // $this->eventoPartidoService->registrarEvento($partido, $request->validated());
+        //if ($partido->fresh()->estado === 'FINALIZADO') {
+          //  $this->torneoService->verificarYCerrarTorneo($partido);
+        //}
+
         $this->eventoPartidoService->registrarEvento($partido, $request->validated());
-        if ($partido->fresh()->estado === 'FINALIZADO') {
-            $this->torneoService->verificarYCerrarTorneo($partido);
-        }
 
         return back()->with('success', 'Evento registrado correctamente.');
     }
