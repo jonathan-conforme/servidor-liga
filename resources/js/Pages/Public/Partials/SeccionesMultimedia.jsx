@@ -5,9 +5,18 @@ import CollectionsIcon from '@mui/icons-material/Collections';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import CloseIcon from '@mui/icons-material/Close';
+import ShareIcon from '@mui/icons-material/Share';
 import EscudoEquipo from './EscudoEquipo';
 
-export function ResumenMultimedia({ noticias = [], transferencias = [], campeones = [], onCambiarTab, onAbrirNoticia }) {
+export function ResumenMultimedia({
+    noticias = [],
+    transferencias = [],
+    campeones = [],
+    onCambiarTab,
+    onAbrirNoticia,
+    onCompartirNoticia,
+    onCompartirCampeon,
+}) {
     return (
         <>
             {noticias.length > 0 && (
@@ -42,7 +51,22 @@ export function ResumenMultimedia({ noticias = [], transferencias = [], campeone
                                         <h3 className="font-bold text-slate-900 text-base mt-1 line-clamp-2">{noticia.titulo}</h3>
                                         <p className="text-xs text-slate-500 mt-1.5 line-clamp-3">{noticia.resumen}</p>
                                     </div>
-                                    <span className="text-xs font-bold text-indigo-600">Leer más →</span>
+                                    <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                                        <span className="text-xs font-bold text-indigo-600">Leer más →</span>
+                                        {onCompartirNoticia && (
+                                            <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    onCompartirNoticia(noticia);
+                                                }}
+                                                className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:text-emerald-700"
+                                            >
+                                                <ShareIcon sx={{ fontSize: 14 }} />
+                                                <span>Compartir</span>
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
                             </article>
                         ))}
@@ -95,7 +119,19 @@ export function ResumenMultimedia({ noticias = [], transferencias = [], campeone
                                                 <p className="text-[11px] text-slate-500 truncate">{c.torneo?.nombre} • {c.categoria?.nombre}</p>
                                             </div>
                                         </div>
-                                        <Chip label={c.posicion} size="small" color="warning" />
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <Chip label={c.posicion} size="small" color="warning" />
+                                            {onCompartirCampeon && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => onCompartirCampeon(c)}
+                                                    title="Compartir flyer de campeón"
+                                                    className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition"
+                                                >
+                                                    <ShareIcon sx={{ fontSize: 15 }} />
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
                                 ))}
                             </div>
@@ -107,7 +143,7 @@ export function ResumenMultimedia({ noticias = [], transferencias = [], campeone
     );
 }
 
-export function TabNoticias({ noticias = [], onAbrirNoticia }) {
+export function TabNoticias({ noticias = [], onAbrirNoticia, onCompartirNoticia }) {
     if (noticias.length === 0) {
         return <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center text-sm text-slate-400">No hay noticias publicadas todavía.</div>;
     }
@@ -137,7 +173,22 @@ export function TabNoticias({ noticias = [], onAbrirNoticia }) {
                             <h3 className="font-bold text-slate-900 text-lg mt-1">{noticia.titulo}</h3>
                             <p className="text-xs text-slate-600 mt-2 line-clamp-3">{noticia.resumen}</p>
                         </div>
-                        <span className="text-xs font-bold text-indigo-600">Leer artículo completo →</span>
+                        <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                            <span className="text-xs font-bold text-indigo-600">Leer artículo completo →</span>
+                            {onCompartirNoticia && (
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        onCompartirNoticia(noticia);
+                                    }}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold transition"
+                                >
+                                    <ShareIcon sx={{ fontSize: 14 }} />
+                                    <span>Compartir</span>
+                                </button>
+                            )}
+                        </div>
                     </div>
                 </article>
             ))}
@@ -262,7 +313,7 @@ export function TabFichajes({ transferencias = [] }) {
     );
 }
 
-export function TabCampeones({ campeones = [] }) {
+export function TabCampeones({ campeones = [], onCompartirCampeon }) {
     if (campeones.length === 0) {
         return <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center text-sm text-slate-400">Aún no hay registros en el Cuadro de Honor histórico.</div>;
     }
@@ -270,27 +321,42 @@ export function TabCampeones({ campeones = [] }) {
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {campeones.map((c) => (
-                <div key={c.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">
-                    {c.foto_premiacion && (
-                        <img src={`/storage/${c.foto_premiacion}`} alt={`${c.posicion} - ${c.equipo?.nombre}`} className="w-full h-48 object-cover" />
-                    )}
-                    <div className="p-5 flex items-center gap-4">
-                        <EscudoEquipo equipo={c.equipo} size="w-14 h-14" />
-                        <div className="min-w-0">
-                            <Chip icon={<EmojiEventsIcon />} label={c.posicion} size="small" color="warning" sx={{ fontWeight: 700, mb: 0.5 }} />
-                            <h3 className="font-black text-slate-900 text-lg truncate">{c.equipo?.nombre}</h3>
-                            <p className="text-xs text-slate-500 truncate">
-                                {c.torneo?.nombre} {c.torneo?.anio ? `(${c.torneo.anio})` : ''} • {c.categoria?.nombre}
-                            </p>
+                <div key={c.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col justify-between">
+                    <div>
+                        {c.foto_premiacion && (
+                            <img src={`/storage/${c.foto_premiacion}`} alt={`${c.posicion} - ${c.equipo?.nombre}`} className="w-full h-48 object-cover" />
+                        )}
+                        <div className="p-5 flex items-center gap-4">
+                            <EscudoEquipo equipo={c.equipo} size="w-14 h-14" />
+                            <div className="min-w-0">
+                                <Chip icon={<EmojiEventsIcon />} label={c.posicion} size="small" color="warning" sx={{ fontWeight: 700, mb: 0.5 }} />
+                                <h3 className="font-black text-slate-900 text-lg truncate">{c.equipo?.nombre}</h3>
+                                <p className="text-xs text-slate-500 truncate">
+                                    {c.torneo?.nombre} {c.torneo?.anio ? `(${c.torneo.anio})` : ''} • {c.categoria?.nombre}
+                                </p>
+                            </div>
                         </div>
                     </div>
+
+                    {onCompartirCampeon && (
+                        <div className="px-5 py-3 bg-slate-50 border-t border-slate-100 flex justify-end">
+                            <button
+                                type="button"
+                                onClick={() => onCompartirCampeon(c)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 text-xs font-extrabold transition"
+                            >
+                                <ShareIcon sx={{ fontSize: 15 }} />
+                                <span>Compartir Poster</span>
+                            </button>
+                        </div>
+                    )}
                 </div>
             ))}
         </div>
     );
 }
 
-export function ModalNoticiaDetalle({ noticia, onClose }) {
+export function ModalNoticiaDetalle({ noticia, onClose, onCompartir }) {
     if (!noticia) return null;
 
     return (
@@ -311,7 +377,20 @@ export function ModalNoticiaDetalle({ noticia, onClose }) {
                 <p className="text-sm font-semibold text-slate-700">{noticia.resumen}</p>
                 <div className="text-sm text-slate-600 whitespace-pre-line leading-relaxed">{noticia.contenido}</div>
             </DialogContent>
-            <DialogActions>
+            <DialogActions sx={{ px: 3, py: 1.5, justifyContent: 'space-between' }}>
+                {onCompartir ? (
+                    <Button
+                        onClick={() => onCompartir(noticia)}
+                        startIcon={<ShareIcon />}
+                        size="small"
+                        color="success"
+                        variant="outlined"
+                    >
+                        Compartir Noticia
+                    </Button>
+                ) : (
+                    <span />
+                )}
                 <Button onClick={onClose} variant="contained" size="small">Cerrar</Button>
             </DialogActions>
         </Dialog>

@@ -16,6 +16,7 @@ class Noticia extends Model
 
     protected $fillable = [
         'tenant_id',
+        'torneo_id',
         'titulo',
         'slug',
         'resumen',
@@ -43,5 +44,10 @@ class Noticia extends Model
         return $query->where('publicado', true)
             ->orderByDesc('fecha_publicacion')
             ->orderByDesc('created_at');
+    }
+
+    public function torneo()
+    {
+        return $this->belongsTo(Torneo::class);
     }
 }

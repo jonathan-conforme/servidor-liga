@@ -87,10 +87,10 @@ class PortalLigaController extends Controller
 
         $props = Cache::remember($cacheKey, 600, function () use ($tenant, $torneos, $torneoSeleccionado, $categorias, $categoriaIdSeleccionada) {
             $clasificacion = [
-                'es_grupos'              => false,
+                'es_grupos' => false,
                 'clasificados_por_grupo' => 0,
-                'clasificados_liga'      => 1,
-                'grupos'                 => [],
+                'clasificados_liga' => 1,
+                'grupos' => [],
             ];
             $proximosPartidos = collect();
             $ultimosResultados = collect();
@@ -105,15 +105,15 @@ class PortalLigaController extends Controller
                 );
 
                 $relacionesPartido = [
-                    'equipoLocal'            => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre', 'escudo'),
-                    'equipoVisitante'        => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre', 'escudo'),
-                    'jornada'                => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre', 'fase'),
-                    'grupo'                  => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre'),
-                    'arbitros'               => fn ($q) => $q->withoutGlobalScopes()->select('arbitros.id', 'nombres', 'apellidos'),
-                    'eventos'                => fn ($q) => $q->withoutGlobalScopes()->orderBy('id', 'asc'),
-                    'eventos.jugador'        => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombres', 'apellidos'),
+                    'equipoLocal' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre', 'escudo'),
+                    'equipoVisitante' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre', 'escudo'),
+                    'jornada' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre', 'fase'),
+                    'grupo' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre'),
+                    'arbitros' => fn ($q) => $q->withoutGlobalScopes()->select('arbitros.id', 'nombres', 'apellidos'),
+                    'eventos' => fn ($q) => $q->withoutGlobalScopes()->orderBy('id', 'asc'),
+                    'eventos.jugador' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombres', 'apellidos'),
                     'eventos.jugadorIngresa' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombres', 'apellidos'),
-                    'eventos.equipo'         => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre'),
+                    'eventos.equipo' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre'),
                 ];
 
                 $basePartidos = Partido::withoutGlobalScopes()
@@ -170,6 +170,7 @@ class PortalLigaController extends Controller
             $noticias = Noticia::withoutGlobalScopes()
                 ->where('tenant_id', $tenant->id)
                 ->where('publicado', true)
+                ->when($torneoSeleccionado, fn ($q) => $q->where('torneo_id', $torneoSeleccionado->id))
                 ->orderByDesc('fecha_publicacion')
                 ->orderByDesc('created_at')
                 ->take(12)
@@ -178,6 +179,7 @@ class PortalLigaController extends Controller
             $galerias = Galeria::withoutGlobalScopes()
                 ->where('tenant_id', $tenant->id)
                 ->where('activo', true)
+                ->when($torneoSeleccionado, fn ($q) => $q->where('torneo_id', $torneoSeleccionado->id))
                 ->with(['fotos' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'galeria_id', 'imagen', 'caption')])
                 ->latest()
                 ->take(12)
@@ -186,9 +188,9 @@ class PortalLigaController extends Controller
             $campeones = Campeon::withoutGlobalScopes()
                 ->where('tenant_id', $tenant->id)
                 ->with([
-                    'torneo'    => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre', 'anio'),
+                    'torneo' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre', 'anio'),
                     'categoria' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre'),
-                    'equipo'    => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre', 'escudo'),
+                    'equipo' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre', 'escudo'),
                 ])
                 ->latest()
                 ->get();
@@ -198,9 +200,9 @@ class PortalLigaController extends Controller
                 ->where('aprobada', true)
                 ->when($torneoSeleccionado, fn ($q) => $q->where('torneo_id', $torneoSeleccionado->id))
                 ->with([
-                    'jugador'       => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombres', 'apellidos', 'foto'),
-                    'torneo'        => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre'),
-                    'equipoOrigen'  => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre', 'escudo'),
+                    'jugador' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombres', 'apellidos', 'foto'),
+                    'torneo' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre'),
+                    'equipoOrigen' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre', 'escudo'),
                     'equipoDestino' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'nombre', 'escudo'),
                 ])
                 ->orderByDesc('fecha_transferencia')
@@ -216,22 +218,22 @@ class PortalLigaController extends Controller
                 ->get();
 
             return [
-                'tenant'                  => $tenant->only(['id', 'nombre', 'slug', 'logo', 'email', 'telefono', 'direccion', 'provincia', 'canton', 'ciudad']),
-                'torneos'                 => $torneos,
-                'torneoSeleccionado'      => $torneoSeleccionado,
-                'categorias'              => $categorias,
+                'tenant' => $tenant->only(['id', 'nombre', 'slug', 'logo', 'email', 'telefono', 'direccion', 'provincia', 'canton', 'ciudad']),
+                'torneos' => $torneos,
+                'torneoSeleccionado' => $torneoSeleccionado,
+                'categorias' => $categorias,
                 'categoriaIdSeleccionada' => $categoriaIdSeleccionada ?? '',
-                'clasificacion'           => $clasificacion,
-                'proximosPartidos'        => $proximosPartidos,
-                'ultimosResultados'       => $ultimosResultados,
-                'jornadas'                => $jornadas,
-                'playoffs'                => $playoffs,
-                'goleadores'              => $goleadores,
-                'noticias'                => $noticias,
-                'galerias'                => $galerias,
-                'campeones'               => $campeones,
-                'transferencias'          => $transferencias,
-                'patrocinadores'          => $patrocinadores,
+                'clasificacion' => $clasificacion,
+                'proximosPartidos' => $proximosPartidos,
+                'ultimosResultados' => $ultimosResultados,
+                'jornadas' => $jornadas,
+                'playoffs' => $playoffs,
+                'goleadores' => $goleadores,
+                'noticias' => $noticias,
+                'galerias' => $galerias,
+                'campeones' => $campeones,
+                'transferencias' => $transferencias,
+                'patrocinadores' => $patrocinadores,
             ];
         });
 

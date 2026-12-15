@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Tenant\Noticia;
 
+use App\Rules\TorneoDelTenant;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreNoticiaRequest extends FormRequest
@@ -14,6 +15,7 @@ class StoreNoticiaRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'torneo_id' => ['nullable', 'integer', new TorneoDelTenant()],
             'titulo' => ['required', 'string', 'max:255'],
             'resumen' => ['required', 'string', 'max:500'],
             'contenido' => ['required', 'string'],

@@ -12,6 +12,7 @@ import {
     DialogTitle,
     FormControlLabel,
     IconButton,
+    MenuItem,
     Pagination,
     Paper,
     Stack,
@@ -31,12 +32,13 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import ImageIcon from '@mui/icons-material/Image';
 
-export default function Index({ noticias }) {
+export default function Index({ noticias, torneos = [] }) {
     const [openModal, setOpenModal] = useState(false);
     const [editando, setEditando] = useState(null);
     const [preview, setPreview] = useState(null);
 
     const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
+        torneo_id: '',
         titulo: '',
         resumen: '',
         contenido: '',
@@ -58,6 +60,7 @@ export default function Index({ noticias }) {
         setPreview(noticia.imagen ? `/storage/${noticia.imagen}` : null);
         clearErrors();
         setData({
+            torneo_id: noticia.torneo_id ?? '',
             titulo: noticia.titulo ?? '',
             resumen: noticia.resumen ?? '',
             contenido: noticia.contenido ?? '',
@@ -84,10 +87,15 @@ export default function Index({ noticias }) {
     const handleSubmit = (e) => {
         e.preventDefault();
 
+        const payload = {
+            ...data,
+            torneo_id: data.torneo_id || null,
+        };
+
         if (editando) {
             router.post(
                 route('tenant.noticias.update', editando.id),
-                { ...data, _method: 'PUT' },
+                { ...payload, _method: 'PUT' },
                 {
                     forceFormData: true,
                     preserveScroll: true,
@@ -95,11 +103,15 @@ export default function Index({ noticias }) {
                 }
             );
         } else {
-            post(route('tenant.noticias.store'), {
-                forceFormData: true,
-                preserveScroll: true,
-                onSuccess: () => cerrarModal(),
-            });
+            router.post(
+                route('tenant.noticias.store'),
+                payload,
+                {
+                    forceFormData: true,
+                    preserveScroll: true,
+                    onSuccess: () => cerrarModal(),
+                }
+            );
         }
     };
 
@@ -133,6 +145,7 @@ export default function Index({ noticias }) {
                         <TableRow>
                             <TableCell>Portada</TableCell>
                             <TableCell>Título / Resumen</TableCell>
+                            <TableCell>Campeonato</TableCell>
                             <TableCell>Estado</TableCell>
                             <TableCell>Publicación</TableCell>
                             <TableCell align="right">Acciones</TableCell>
@@ -141,7 +154,7 @@ export default function Index({ noticias }) {
                     <TableBody>
                         {noticias.data.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
+                                <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
                                     <Typography color="text.secondary">No hay noticias registradas.</Typography>
                                 </TableCell>
                             </TableRow>
@@ -159,8 +172,15 @@ export default function Index({ noticias }) {
                                     </TableCell>
                                     <TableCell>
                                         <Typography fontWeight={600}>{noticia.titulo}</Typography>
-                                        <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 420 }}>
+                                        <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 380 }}>
                                             {noticia.resumen}
+                                        </Typography>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Typography variant="body2" color={noticia.torneo ? 'text.primary' : 'text.secondary'}>
+                                            {noticia.torneo
+                                                ? `${noticia.torneo.nombre}${noticia.torneo.anio ? ` (${noticia.torneo.anio})` : ''}`
+                                                : 'General (Todos)'}
                                         </Typography>
                                     </TableCell>
                                     <TableCell>
@@ -212,6 +232,25 @@ export default function Index({ noticias }) {
                     <DialogTitle>{editando ? 'Editar Noticia' : 'Nueva Noticia'}</DialogTitle>
                     <DialogContent dividers>
                         <Stack spacing={2.5} mt={0.5}>
+                            <TextField
+                                label="Campeonato (Opcional)"
+                                select
+                                value={data.torneo_id}
+                                onChange={(e) => setData('torneo_id', e.target.value)}
+                                error={!!errors.torneo_id}
+                                helperText={errors.torneo_id || 'Si lo dejas vacío, la noticia se mostrará como comunicado general.'}
+                                fullWidth
+                            >
+                                <MenuItem value="">
+                                    <em>General (Todos los campeonatos)</em>
+                                </MenuItem>
+                                {torneos.map((torneo) => (
+                                    <MenuItem key={torneo.id} value={torneo.id}>
+                                        {torneo.nombre} {torneo.anio ? `(${torneo.anio})` : ''}
+                                    </MenuItem>
+                                ))}
+                            </TextField>
+
                             <TextField
                                 label="Título"
                                 value={data.titulo}

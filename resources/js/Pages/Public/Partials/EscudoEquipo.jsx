@@ -6,6 +6,7 @@ export default function EscudoEquipo({ equipo, size = 'w-6 h-6' }) {
             <img
                 src={`/storage/${equipo.escudo}`}
                 alt={equipo.nombre}
+                crossOrigin="anonymous"
                 className={`${size} object-contain shrink-0`}
             />
         );

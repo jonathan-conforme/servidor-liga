@@ -29,7 +29,37 @@ import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
+import MilitaryTechIcon from '@mui/icons-material/MilitaryTech';
 import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
+
+const OPCIONES_POSICION = [
+    { value: 'Campeón', label: 'Campeón', iconColor: '#d97706', esTrofeo: true },
+    { value: 'Vicecampeón', label: 'Vicecampeón', iconColor: '#64748b', esTrofeo: false },
+    { value: 'Tercer Lugar', label: 'Tercer Lugar', iconColor: '#c2410c', esTrofeo: false },
+    { value: 'Cuarto Lugar', label: 'Cuarto Lugar', iconColor: '#475569', esTrofeo: false },
+];
+
+const normalizarPosicion = (pos = '') => {
+    const lower = pos.toLowerCase();
+    if (lower.includes('vice') || lower.includes('sub') || lower.includes('2')) return 'Vicecampeón';
+    if (lower.includes('tercer') || lower.includes('3')) return 'Tercer Lugar';
+    if (lower.includes('cuarto') || lower.includes('4')) return 'Cuarto Lugar';
+    return 'Campeón';
+};
+
+const getChipStyle = (pos = '') => {
+    const lower = pos.toLowerCase();
+    if (lower.includes('vice') || lower.includes('sub') || lower.includes('2')) {
+        return { bgcolor: '#e2e8f0', color: '#1e293b', esTrofeo: false };
+    }
+    if (lower.includes('tercer') || lower.includes('3')) {
+        return { bgcolor: '#ffedd5', color: '#9a3412', esTrofeo: false };
+    }
+    if (lower.includes('cuarto') || lower.includes('4')) {
+        return { bgcolor: '#f1f5f9', color: '#475569', esTrofeo: false };
+    }
+    return { bgcolor: '#fef3c7', color: '#92400e', esTrofeo: true };
+};
 
 export default function Index({ campeones, torneos = [], categorias = [], equipos = [] }) {
     const [openModal, setOpenModal] = useState(false);
@@ -49,6 +79,7 @@ export default function Index({ campeones, torneos = [], categorias = [], equipo
         setPreview(null);
         clearErrors();
         reset();
+        setData('posicion', 'Campeón');
         setOpenModal(true);
     };
 
@@ -60,7 +91,7 @@ export default function Index({ campeones, torneos = [], categorias = [], equipo
             torneo_id: campeon.torneo_id ?? '',
             categoria_id: campeon.categoria_id ?? '',
             equipo_id: campeon.equipo_id ?? '',
-            posicion: campeon.posicion ?? 'Campeón',
+            posicion: normalizarPosicion(campeon.posicion),
             foto_premiacion: null,
         });
         setOpenModal(true);
@@ -117,11 +148,11 @@ export default function Index({ campeones, torneos = [], categorias = [], equipo
                         Cuadro de Honor (Campeones)
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                        Registra los campeones, subcampeones y premiaciones históricas por torneo y categoría.
+                        Registra los campeones, vicecampeones y premiaciones históricas por torneo y categoría.
                     </Typography>
                 </Box>
                 <Button variant="contained" startIcon={<AddIcon />} onClick={abrirCrear}>
-                    Registrar Campeón
+                    Registrar Reconocimiento
                 </Button>
             </Stack>
 
@@ -141,59 +172,67 @@ export default function Index({ campeones, torneos = [], categorias = [], equipo
                         {campeones.data.length === 0 ? (
                             <TableRow>
                                 <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
-                                    <Typography color="text.secondary">No hay campeones registrados aún.</Typography>
+                                    <Typography color="text.secondary">No hay registros en el cuadro de honor aún.</Typography>
                                 </TableCell>
                             </TableRow>
                         ) : (
-                            campeones.data.map((item) => (
-                                <TableRow key={item.id} hover>
-                                    <TableCell>
-                                        <Chip
-                                            icon={<EmojiEventsIcon />}
-                                            label={item.posicion}
-                                            color={item.posicion.toLowerCase().includes('campeón') && !item.posicion.toLowerCase().includes('sub') ? 'warning' : 'default'}
-                                            size="small"
-                                            sx={{ fontWeight: 600 }}
-                                        />
-                                    </TableCell>
-                                    <TableCell>
-                                        <Stack direction="row" spacing={1.5} alignItems="center">
-                                            <Avatar
-                                                src={item.equipo?.escudo ? `/storage/${item.equipo.escudo}` : undefined}
-                                                sx={{ width: 34, height: 34 }}
-                                            >
-                                                {item.equipo?.nombre?.charAt(0)}
-                                            </Avatar>
-                                            <Typography fontWeight={600}>{item.equipo?.nombre}</Typography>
-                                        </Stack>
-                                    </TableCell>
-                                    <TableCell>{item.torneo?.nombre}</TableCell>
-                                    <TableCell>{item.categoria?.nombre}</TableCell>
-                                    <TableCell>
-                                        {item.foto_premiacion ? (
-                                            <Avatar
-                                                variant="rounded"
-                                                src={`/storage/${item.foto_premiacion}`}
-                                                sx={{ width: 56, height: 38 }}
+                            campeones.data.map((item) => {
+                                const chipStyle = getChipStyle(item.posicion);
+                                const IconoChip = chipStyle.esTrofeo ? EmojiEventsIcon : MilitaryTechIcon;
+
+                                return (
+                                    <TableRow key={item.id} hover>
+                                        <TableCell>
+                                            <Chip
+                                                icon={<IconoChip sx={{ color: `${chipStyle.color} !important` }} />}
+                                                label={item.posicion}
+                                                size="small"
+                                                sx={{
+                                                    fontWeight: 700,
+                                                    bgcolor: chipStyle.bgcolor,
+                                                    color: chipStyle.color,
+                                                }}
                                             />
-                                        ) : (
-                                            <Typography variant="caption" color="text.disabled">Sin foto</Typography>
-                                        )}
-                                    </TableCell>
-                                    <TableCell align="right">
-                                        <Tooltip title="Editar">
-                                            <IconButton size="small" color="primary" onClick={() => abrirEditar(item)}>
-                                                <EditIcon fontSize="small" />
-                                            </IconButton>
-                                        </Tooltip>
-                                        <Tooltip title="Eliminar">
-                                            <IconButton size="small" color="error" onClick={() => handleEliminar(item)}>
-                                                <DeleteIcon fontSize="small" />
-                                            </IconButton>
-                                        </Tooltip>
-                                    </TableCell>
-                                </TableRow>
-                            ))
+                                        </TableCell>
+                                        <TableCell>
+                                            <Stack direction="row" spacing={1.5} alignItems="center">
+                                                <Avatar
+                                                    src={item.equipo?.escudo ? `/storage/${item.equipo.escudo}` : undefined}
+                                                    sx={{ width: 34, height: 34 }}
+                                                >
+                                                    {item.equipo?.nombre?.charAt(0)}
+                                                </Avatar>
+                                                <Typography fontWeight={600}>{item.equipo?.nombre}</Typography>
+                                            </Stack>
+                                        </TableCell>
+                                        <TableCell>{item.torneo?.nombre}</TableCell>
+                                        <TableCell>{item.categoria?.nombre}</TableCell>
+                                        <TableCell>
+                                            {item.foto_premiacion ? (
+                                                <Avatar
+                                                    variant="rounded"
+                                                    src={`/storage/${item.foto_premiacion}`}
+                                                    sx={{ width: 56, height: 38 }}
+                                                />
+                                            ) : (
+                                                <Typography variant="caption" color="text.disabled">Sin foto</Typography>
+                                            )}
+                                        </TableCell>
+                                        <TableCell align="right">
+                                            <Tooltip title="Editar">
+                                                <IconButton size="small" color="primary" onClick={() => abrirEditar(item)}>
+                                                    <EditIcon fontSize="small" />
+                                                </IconButton>
+                                            </Tooltip>
+                                            <Tooltip title="Eliminar">
+                                                <IconButton size="small" color="error" onClick={() => handleEliminar(item)}>
+                                                    <DeleteIcon fontSize="small" />
+                                                </IconButton>
+                                            </Tooltip>
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })
                         )}
                     </TableBody>
                 </Table>
@@ -212,7 +251,7 @@ export default function Index({ campeones, torneos = [], categorias = [], equipo
 
             <Dialog open={openModal} onClose={cerrarModal} maxWidth="sm" fullWidth>
                 <form onSubmit={handleSubmit}>
-                    <DialogTitle>{editando ? 'Editar Registro de Campeón' : 'Registrar Campeón'}</DialogTitle>
+                    <DialogTitle>{editando ? 'Editar Registro del Cuadro de Honor' : 'Registrar en Cuadro de Honor'}</DialogTitle>
                     <DialogContent dividers>
                         <Stack spacing={2.5} mt={0.5}>
                             <TextField
@@ -261,15 +300,27 @@ export default function Index({ campeones, torneos = [], categorias = [], equipo
                             </TextField>
 
                             <TextField
+                                select
                                 label="Posición / Título"
-                                placeholder="Ej: Campeón, Subcampeón, Tercer Lugar"
                                 value={data.posicion}
                                 onChange={(e) => setData('posicion', e.target.value)}
                                 error={!!errors.posicion}
                                 helperText={errors.posicion}
                                 fullWidth
                                 required
-                            />
+                            >
+                                {OPCIONES_POSICION.map((op) => {
+                                    const IconoOpcion = op.esTrofeo ? EmojiEventsIcon : MilitaryTechIcon;
+                                    return (
+                                        <MenuItem key={op.value} value={op.value}>
+                                            <Stack direction="row" spacing={1.2} alignItems="center">
+                                                <IconoOpcion fontSize="small" sx={{ color: op.iconColor }} />
+                                                <span>{op.label}</span>
+                                            </Stack>
+                                        </MenuItem>
+                                    );
+                                })}
+                            </TextField>
 
                             <Box>
                                 <Button component="label" variant="outlined" startIcon={<PhotoCameraIcon />}>

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Tenant\Galeria;
 
 use Illuminate\Foundation\Http\FormRequest;
+use App\Rules\TorneoDelTenant;
 
 class StoreGaleriaRequest extends FormRequest
 {
@@ -14,6 +15,7 @@ class StoreGaleriaRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'torneo_id' => ['nullable', 'integer', new TorneoDelTenant()],
             'titulo' => ['required', 'string', 'max:255'],
             'descripcion' => ['nullable', 'string', 'max:1000'],
             'activo' => ['boolean'],

@@ -8,6 +8,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import FlagIcon from '@mui/icons-material/Flag';
 import SportsIcon from '@mui/icons-material/Sports';
 import PauseCircleOutlinedIcon from '@mui/icons-material/PauseCircleOutlined';
+import { activarPush, desactivarPush } from '@/push';
 
 const ESTILOS_POR_TIPO = {
     GOL: {
@@ -104,26 +105,11 @@ export default function NotificacionesLigaBanner({ tenant, alertaEnVivo, onCerra
         }
     }, [tenant?.id, storageKey]);
 
-    // Disparar notificación nativa del sistema cuando llega un evento relevante y el usuario aceptó para este tenant
+    // Si ya había aceptado, renueva su suscripción push
     useEffect(() => {
-        if (!alertaEnVivo || estadoPermiso !== 'activo' || !alertaEnVivo.notificar) return;
-
-        if ('Notification' in window && Notification.permission === 'granted') {
-            try {
-                const noti = new Notification(alertaEnVivo.titulo, {
-                    body: alertaEnVivo.cuerpo,
-                    icon: tenant?.logo ? `/storage/${tenant.logo}` : undefined,
-                    tag: `liga-${tenant.id}-partido-${alertaEnVivo.partido_id}`,
-                });
-                noti.onclick = () => {
-                    window.focus();
-                    noti.close();
-                };
-            } catch {
-                // Fallback silencioso en navegadores móviles que requieren ServiceWorker para Notification()
-            }
-        }
-    }, [alertaEnVivo, estadoPermiso, tenant]);
+        if (!tenant?.slug || estadoPermiso !== 'activo') return;
+        activarPush(tenant.slug).catch((e) => console.warn('No se pudo activar el push', e));
+    }, [tenant?.slug, estadoPermiso]);
 
     const activarAlertas = async () => {
         if ('Notification' in window && Notification.permission === 'default') {
@@ -140,6 +126,7 @@ export default function NotificacionesLigaBanner({ tenant, alertaEnVivo, onCerra
     };
 
     const rechazarAlertas = () => {
+        desactivarPush(tenant.slug).catch((e) => console.warn('No se pudo desactivar el push', e));
         localStorage.setItem(storageKey, 'rechazado');
         setEstadoPermiso('rechazado');
         setMostrarPromptInicial(false);
@@ -222,7 +209,7 @@ export default function NotificacionesLigaBanner({ tenant, alertaEnVivo, onCerra
 
             {/* 3. TOAST EN VIVO CUANDO CAE UN GOL O INICIA UN PARTIDO */}
           {/* 3. TOAST EN VIVO PERSONALIZADO POR TIPO */}
-{alertaEnVivo && (() => {
+{alertaEnVivo && estadoPermiso !== 'rechazado' && (() => {
     const estilo = ESTILOS_POR_TIPO[alertaEnVivo.tipo] || {
         borde: 'border-indigo-400',
         badge: 'text-indigo-400',

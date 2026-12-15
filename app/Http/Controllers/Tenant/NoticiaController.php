@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\Noticia\StoreNoticiaRequest;
 use App\Http\Requests\Tenant\Noticia\UpdateNoticiaRequest;
 use App\Models\Tenant\Noticia;
+use App\Models\Tenant\Torneo;
 use App\Services\Tenant\NoticiaService;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,9 +19,19 @@ class NoticiaController extends Controller
 
     public function index(): Response
     {
+        $tenantId = auth()->user()->tenant_id;
+        
         return Inertia::render('Tenant/Noticias/Index', [
-            'noticias' => $this->noticiaService->listarPaginado(15),
-        ]);
+        'noticias' => Noticia::with('torneo:id,nombre,anio')
+            ->where('tenant_id', $tenantId)
+            ->latest()
+            ->paginate(15),
+        'torneos' => Torneo::where('tenant_id', $tenantId)
+            ->select('id', 'nombre', 'anio')
+            ->orderByDesc('anio')
+            ->orderBy('nombre')
+            ->get(),
+    ]);
     }
 
     public function store(StoreNoticiaRequest $request)

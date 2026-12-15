@@ -25,6 +25,8 @@ use App\Http\Controllers\Tenant\TablaPosicionesController;
 use App\Http\Controllers\Tenant\TorneoController;
 use App\Http\Controllers\Tenant\TransferenciaController;
 use App\Http\Controllers\Tenant\UsuarioController;
+use App\Http\Controllers\Publico\PushSuscripcionController;
+use App\Http\Controllers\Publico\PortalLigaController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -39,11 +41,12 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
-use App\Http\Controllers\Publico\PortalLigaController;
 
 // PORTAL PÚBLICO DE LIGAS (Sin login requerido)
 Route::get('/ligas', [PortalLigaController::class, 'directorio'])->name('public.ligas.index');
 Route::get('/ligas/{tenant:slug}', [PortalLigaController::class, 'show'])->name('public.ligas.show');
+Route::post('/ligas/{tenant:slug}/push', [PushSuscripcionController::class, 'store'])->middleware('throttle:20,1');
+Route::delete('/ligas/{tenant:slug}/push', [PushSuscripcionController::class, 'destroy'])->middleware('throttle:20,1');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

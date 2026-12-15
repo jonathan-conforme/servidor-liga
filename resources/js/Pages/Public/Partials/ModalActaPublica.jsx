@@ -11,11 +11,12 @@ import {
     LocationOn as LocationOnIcon,
     Gavel as GavelIcon,
     Close as CloseIcon,
+    Share as ShareIcon,
 } from '@mui/icons-material';
 import EscudoEquipo from './EscudoEquipo';
 import RelojEnVivo from './RelojEnVivo';
 
-export default function ModalActaPublica({ partido, onClose }) {
+export default function ModalActaPublica({ partido, onClose, onCompartir }) {
     if (!partido) return null;
 
     const getNombreJugador = (j) => {
@@ -157,7 +158,20 @@ export default function ModalActaPublica({ partido, onClose }) {
                 </div>
             </DialogContent>
 
-            <DialogActions sx={{ px: 3, py: 1.5 }}>
+            <DialogActions sx={{ px: 3, py: 1.5, justifyContent: 'space-between' }}>
+                {onCompartir ? (
+                    <Button
+                        onClick={() => onCompartir(partido)}
+                        startIcon={<ShareIcon />}
+                        size="small"
+                        color="success"
+                        variant="outlined"
+                    >
+                        Compartir Flyer
+                    </Button>
+                ) : (
+                    <span />
+                )}
                 <Button onClick={onClose} variant="contained" size="small">Cerrar</Button>
             </DialogActions>
         </Dialog>

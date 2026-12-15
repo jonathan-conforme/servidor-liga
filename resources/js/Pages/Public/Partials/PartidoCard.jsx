@@ -1,10 +1,11 @@
 import React from 'react';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+import ShareIcon from '@mui/icons-material/Share';
 import EscudoEquipo from './EscudoEquipo';
 import RelojEnVivo from './RelojEnVivo';
 
-export default function PartidoCard({ partido, onVerDetalle }) {
+export default function PartidoCard({ partido, onVerDetalle, onCompartir }) {
     const finalizado = partido.estado === 'FINALIZADO';
     const enVivo = ['EN_JUEGO', 'ENTRETIEMPO', 'EN_PENALES'].includes(partido.estado);
     const totalEventos = (partido.eventos || []).filter((e) =>
@@ -79,16 +80,26 @@ export default function PartidoCard({ partido, onVerDetalle }) {
                     )}
                 </span>
 
-                <span className="inline-flex items-center gap-1 font-semibold text-indigo-600 shrink-0">
-                    <VisibilityOutlinedIcon sx={{ fontSize: 14 }} />
-                    <span>
-                        {enVivo
-                            ? 'Seguir minuto a minuto'
-                            : finalizado
-                            ? `Ver acta (${totalEventos} eventos)`
-                            : 'Ver ficha'}
+                <div className="flex items-center gap-3 shrink-0">
+                    {onCompartir && (
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onCompartir(partido);
+                            }}
+                            title="Compartir imagen del partido"
+                            className="inline-flex items-center gap-1 text-slate-500 hover:text-emerald-600 font-semibold transition"
+                        >
+                            <ShareIcon sx={{ fontSize: 14 }} />
+                            <span>Compartir</span>
+                        </button>
+                    )}
+                    <span className="inline-flex items-center gap-1 font-semibold text-indigo-600">
+                        <VisibilityOutlinedIcon sx={{ fontSize: 14 }} />
+                        <span>{enVivo ? 'Minuto a minuto' : finalizado ? `Resumen (${totalEventos})` : 'Ficha'}</span>
                     </span>
-                </span>
+                </div>
             </div>
         </div>
     );

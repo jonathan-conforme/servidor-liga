@@ -16,6 +16,7 @@ class Galeria extends Model
     protected $table = 'galerias';
 
     protected $fillable = [
+        'torneo_id',
         'tenant_id',
         'titulo',
         'descripcion',
@@ -42,5 +43,10 @@ class Galeria extends Model
     public function scopeActivas(Builder $query): Builder
     {
         return $query->where('activo', true);
+    }
+
+    public function torneo()
+    {
+        return $this->belongsTo(Torneo::class);
     }
 }
