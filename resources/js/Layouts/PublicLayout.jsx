@@ -7,7 +7,8 @@ import PhoneOutlinedIcon from '@mui/icons-material/PhoneOutlined';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import LoginIcon from '@mui/icons-material/Login';
 
-export default function PublicLayout({ tenant = null, patrocinadores = [], children }) {
+export default function PublicLayout({ tenant = null, patrocinadores = [], tema = 'claro', children }) {
+    const oscuro = tema === 'oscuro';
     const authUser = usePage().props.auth?.user;
 
     const ubicacion = [tenant?.canton || tenant?.ciudad, tenant?.provincia]
@@ -17,7 +18,7 @@ export default function PublicLayout({ tenant = null, patrocinadores = [], child
     const color = tenant?.color_principal || '#4f46e5';
 
     return (
-        <div className="min-h-screen bg-slate-50 flex flex-col text-slate-800">
+        <div className={`min-h-screen flex flex-col ${oscuro ? 'bg-[#0b0b0c] text-slate-200' : 'bg-slate-50 text-slate-800'}`}>
             {/* NAVBAR PÚBLICO */}
             <header
                 className="bg-slate-900 text-white sticky top-0 z-40 border-b-[3px] shadow-sm"
@@ -94,7 +95,7 @@ export default function PublicLayout({ tenant = null, patrocinadores = [], child
 
             {/* FRANJA DE PATROCINADORES OFICIALES */}
             {patrocinadores.length > 0 && (
-                <section className="bg-white border-t border-slate-200 mt-16 py-10">
+                <section className={`border-t mt-16 py-10 ${oscuro ? 'bg-[#141416] border-white/10' : 'bg-white border-slate-200'}`}>
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                         <p className="text-center text-xs font-extrabold uppercase tracking-[0.2em] text-slate-400 mb-6">
                             Patrocinadores y Auspiciantes Oficiales
@@ -109,7 +110,7 @@ export default function PublicLayout({ tenant = null, patrocinadores = [], child
                                         className="h-12 sm:h-14 max-w-[160px] object-contain grayscale hover:grayscale-0 opacity-80 hover:opacity-100 transition duration-200"
                                     />
                                 ) : (
-                                    <span className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">
+                                    <span className={`px-4 py-2 rounded-xl font-bold text-sm ${oscuro ? 'bg-white/10 text-slate-200' : 'bg-slate-100 text-slate-700'}`}>
                                         {sponsor.nombre}
                                     </span>
                                 );
@@ -120,7 +121,7 @@ export default function PublicLayout({ tenant = null, patrocinadores = [], child
                                         href={sponsor.sitio_web}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="p-2 rounded-xl hover:bg-slate-50 transition"
+                                        className={`p-2 rounded-xl transition ${oscuro ? 'hover:bg-white/5' : 'hover:bg-slate-50'}`}
                                     >
                                         {contenido}
                                     </a>

@@ -21,6 +21,8 @@ import PartidoCard from './Partials/PartidoCard';
 import ModalActaPublica from './Partials/ModalActaPublica';
 import TablaPosicionesCard from './Partials/TablaPosicionesCard';
 import PlayoffBracketPublico from './Partials/PlayoffBracketPublico';
+import PortalDisenoApp from './Partials/PortalDisenoApp';
+import ToggleDiseno, { useDisenoPortal } from './Partials/ToggleDiseno';
 import ModalCompartirFlyer from './Partials/ModalCompartirFlyer';
 import {
     ResumenMultimedia,
@@ -67,6 +69,7 @@ export default function LigaPortal({
     transferencias = [],
     patrocinadores = [],
 }) {
+    const [diseno, setDiseno] = useDisenoPortal();
     const [tab, setTab] = useState('resumen');
     const [partidoActa, setPartidoActa] = useState(null);
     const [noticiaDetalle, setNoticiaDetalle] = useState(null);
@@ -176,15 +179,46 @@ export default function LigaPortal({
     const colorLiga = tenant?.color_principal || '#4f46e5';
 
     return (
-        <PublicLayout tenant={tenant} patrocinadores={patrocinadores}>
+        <PublicLayout tenant={tenant} patrocinadores={patrocinadores} tema={diseno === 'app' ? 'oscuro' : 'claro'}>
             <Head title={`${tenant.nombre} - Resultados en Vivo y Posiciones`} />
 
+            {diseno === 'app' ? (
+                <PortalDisenoApp
+                    tenant={tenant}
+                    torneos={torneos}
+                    torneoSeleccionado={torneoSeleccionado}
+                    categorias={categorias}
+                    categoriaIdSeleccionada={categoriaIdSeleccionada}
+                    clasificacion={clasificacion}
+                    proximosPartidos={proximosPartidos}
+                    ultimosResultados={ultimosResultados}
+                    jornadas={jornadas}
+                    playoffs={playoffs}
+                    goleadores={goleadores}
+                    noticias={noticias}
+                    galerias={galerias}
+                    campeones={campeonesDelTorneo}
+                    transferencias={transferencias}
+                    color={colorLiga}
+                    diseno={diseno}
+                    onCambiarDiseno={setDiseno}
+                    onTorneoChange={handleTorneoChange}
+                    onCategoriaChange={handleCategoriaChange}
+                    onVerPartido={setPartidoActa}
+                    onCompartir={abrirCompartir}
+                    onAbrirNoticia={setNoticiaDetalle}
+                />
+            ) : (
+                <>
             {/* HERO */}
             <section
                 className="text-white border-b border-slate-800"
                 style={{ background: `linear-gradient(135deg, #0f172a 0%, ${colorLiga}99 50%, #0f172a 100%)` }}
             >
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 flex justify-end">
+                    <ToggleDiseno valor={diseno} onChange={setDiseno} color={colorLiga} />
+                </div>
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
                     <div>
                         <div
                             className="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-white text-xs font-semibold mb-3"
@@ -579,6 +613,9 @@ export default function LigaPortal({
                     />
                 )}
             </div>
+
+                </>
+            )}
 
             <ModalCompartirFlyer
                 open={flyerCompartir.open}
