@@ -173,15 +173,23 @@ export default function LigaPortal({
         { id: 'campeones', label: 'Cuadro de Honor', icon: <WorkspacePremiumIcon fontSize="small" /> },
     ];
 
+    const colorLiga = tenant?.color_principal || '#4f46e5';
+
     return (
         <PublicLayout tenant={tenant} patrocinadores={patrocinadores}>
             <Head title={`${tenant.nombre} - Resultados en Vivo y Posiciones`} />
 
             {/* HERO */}
-            <section className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white border-b border-slate-800">
+            <section
+                className="text-white border-b border-slate-800"
+                style={{ background: `linear-gradient(135deg, #0f172a 0%, ${colorLiga}99 50%, #0f172a 100%)` }}
+            >
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
                     <div>
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-xs font-semibold mb-3">
+                        <div
+                            className="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-white text-xs font-semibold mb-3"
+                            style={{ backgroundColor: `${colorLiga}33`, borderColor: `${colorLiga}66` }}
+                        >
                             <EmojiEventsIcon sx={{ fontSize: 16 }} className="text-amber-400" />
                             <span>Portal Oficial de Competencias</span>
                         </div>

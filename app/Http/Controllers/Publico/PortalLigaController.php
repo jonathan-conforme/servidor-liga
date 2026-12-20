@@ -33,7 +33,7 @@ class PortalLigaController extends Controller
         $ligas = Cache::remember('portal_ligas_directorio', 300, function () {
             return Tenant::where('activo', true)
                 ->orderBy('nombre')
-                ->get(['id', 'nombre', 'slug', 'logo', 'provincia', 'canton', 'ciudad']);
+                ->get(['id', 'nombre', 'slug', 'logo', 'color_principal', 'provincia', 'canton', 'ciudad']);
         });
 
         return Inertia::render('Public/LigasIndex', [
@@ -218,7 +218,7 @@ class PortalLigaController extends Controller
                 ->get();
 
             return [
-                'tenant' => $tenant->only(['id', 'nombre', 'slug', 'logo', 'email', 'telefono', 'direccion', 'provincia', 'canton', 'ciudad']),
+                'tenant' => $tenant->only(['id', 'nombre', 'slug', 'logo', 'color_principal', 'email', 'telefono', 'direccion', 'provincia', 'canton', 'ciudad']),
                 'torneos' => $torneos,
                 'torneoSeleccionado' => $torneoSeleccionado,
                 'categorias' => $categorias,

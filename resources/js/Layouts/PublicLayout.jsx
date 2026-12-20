@@ -14,10 +14,15 @@ export default function PublicLayout({ tenant = null, patrocinadores = [], child
         .filter(Boolean)
         .join(', ');
 
+    const color = tenant?.color_principal || '#4f46e5';
+
     return (
         <div className="min-h-screen bg-slate-50 flex flex-col text-slate-800">
             {/* NAVBAR PÚBLICO */}
-            <header className="bg-slate-900 text-white sticky top-0 z-40 border-b border-slate-800 shadow-sm">
+            <header
+                className="bg-slate-900 text-white sticky top-0 z-40 border-b-[3px] shadow-sm"
+                style={{ borderBottomColor: color }}
+            >
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
                     <Link
                         href={tenant ? route('public.ligas.show', tenant.slug) : '/'}
@@ -30,7 +35,10 @@ export default function PublicLayout({ tenant = null, patrocinadores = [], child
                                 className="h-10 w-10 rounded-xl object-cover bg-white p-0.5 shrink-0"
                             />
                         ) : (
-                            <div className="h-10 w-10 rounded-xl bg-indigo-600 flex items-center justify-center shrink-0">
+                            <div
+                                className="h-10 w-10 rounded-xl flex items-center justify-center shrink-0"
+                                style={{ backgroundColor: color }}
+                            >
                                 {tenant ? (
                                     <EmojiEventsIcon className="text-amber-300" />
                                 ) : (
@@ -63,7 +71,8 @@ export default function PublicLayout({ tenant = null, patrocinadores = [], child
                         {authUser ? (
                             <Link
                                 href={route('dashboard')}
-                                className="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-sm"
+                                className="inline-flex items-center gap-1.5 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-sm hover:brightness-110"
+                                style={{ backgroundColor: color }}
                             >
                                 Ir al Panel
                             </Link>

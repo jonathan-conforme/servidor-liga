@@ -31,6 +31,7 @@ class ConfiguracionController extends Controller
 
                 // Datos operativos públicos (MVP 1)
                 'logo',
+                'color_principal',
                 'telefono',
 
                 // [MVP 2 - DESCOMENTAR TRAS AGREGAR COLUMNAS EN MIGRACIÓN]
@@ -52,6 +53,11 @@ class ConfiguracionController extends Controller
             // MVP 1: Solo logotipo y teléfono de contacto público
             'telefono' => ['nullable', 'string', 'max:30'],
             'logo'     => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+
+            // Marca de la página pública (el onboarding también los envía)
+            'nombre'          => ['sometimes', 'required', 'string', 'max:120'],
+            'provincia'       => ['sometimes', 'nullable', 'string', 'max:80'],
+            'color_principal' => ['sometimes', 'nullable', 'regex:/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/'],
 
             // [MVP 2 - DESCOMENTAR TRAS AGREGAR COLUMNAS EN MIGRACIÓN]
             // 'color_primario'   => ['nullable', 'regex:/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/'],
@@ -80,6 +86,12 @@ class ConfiguracionController extends Controller
         // } else {
         //     unset($validated['reglamento_pdf']);
         // }
+
+        if (! empty($validated['color_principal'])) {
+            $validated['color_principal'] = Tenant::normalizarColor($validated['color_principal']);
+        } else {
+            unset($validated['color_principal']);
+        }
 
         $tenant->update($validated);
 

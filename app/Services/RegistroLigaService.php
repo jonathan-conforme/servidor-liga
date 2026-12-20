@@ -22,6 +22,7 @@ class RegistroLigaService
      *     telefono?: ?string,
      *     nombre_liga: string,
      *     password?: ?string,
+     *     password_hash?: ?string,
      *     google_id?: ?string
      * }  $datos
      */
@@ -62,9 +63,10 @@ class RegistroLigaService
                 'email' => $datos['email'],
                 'cedula' => $datos['cedula'],
                 'telefono' => $datos['telefono'] ?? null,
-                'password' => isset($datos['password'])
-                    ? Hash::make($datos['password'])
-                    : Hash::make(Str::random(40)),
+                'password' => $datos['password_hash']
+                    ?? (isset($datos['password'])
+                        ? Hash::make($datos['password'])
+                        : Hash::make(Str::random(40))),
                 'google_id' => $datos['google_id'] ?? null,
                 'tenant_id' => $tenant->id,
                 'rol' => 'Administrador Liga',
