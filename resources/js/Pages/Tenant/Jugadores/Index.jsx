@@ -127,7 +127,7 @@ export default function Index({ auth, jugadores }) {
 
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-800">Fichaje de Jugadores</h1>
+                        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Fichaje de Jugadores</h1>
                         <p className="text-sm text-gray-500">Base de datos global de deportistas de la liga</p>
                     </div>
                     <Button
@@ -140,10 +140,10 @@ export default function Index({ auth, jugadores }) {
                 </div>
 
                 {/* TABLA DE JUGADORES */}
-                <div className="bg-white shadow-md rounded my-6 overflow-x-auto">
+                <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white my-6">
                     <table className="min-w-full w-full bg-white">
                         <thead>
-                            <tr className="bg-gray-200 text-gray-600 uppercase text-sm leading-normal">
+                            <tr className="bg-slate-50 text-slate-500 uppercase text-xs font-semibold tracking-wider border-b border-slate-200">
                                 <th className="py-3 px-6 text-left">Jugador</th>
                                 <th className="py-3 px-6 text-left">Identificación</th>
                                 <th className="py-3 px-6 text-center">Edad</th>
@@ -152,7 +152,7 @@ export default function Index({ auth, jugadores }) {
                                 <th className="py-3 px-6 text-center">Acciones</th>
                             </tr>
                         </thead>
-                        <tbody className="text-gray-600 text-sm font-light">
+                        <tbody className="text-slate-600 text-sm">
                             {listaJugadores.length === 0 ? (
                                 <tr>
                                     <td colSpan="6" className="py-10 text-center text-gray-500">
@@ -161,7 +161,7 @@ export default function Index({ auth, jugadores }) {
                                 </tr>
                             ) : (
                                 listaJugadores.map((jugador) => (
-                                    <tr key={jugador.id} className="border-b border-gray-200 hover:bg-gray-100">
+                                    <tr key={jugador.id} className="border-b border-slate-100 last:border-0 transition-colors hover:bg-slate-50/80">
                                         {/* Avatar y Nombre */}
                                         <td className="py-3 px-6 text-left whitespace-nowrap">
                                             <div className="flex items-center gap-3">
@@ -200,7 +200,7 @@ export default function Index({ auth, jugadores }) {
                                         </td>
                                         {/* Estado */}
                                         <td className="py-3 px-6 text-center">
-                                            <span className={`py-1 px-3 rounded-full text-xs ${jugador.activo ? 'bg-green-200 text-green-600' : 'bg-red-200 text-red-600'}`}>
+                                            <span className={`py-1 px-3 rounded-full text-xs ${jugador.activo ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 font-semibold' : 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/20 font-semibold'}`}>
                                                 {jugador.activo ? 'Habilitado' : 'Sancionado/Inactivo'}
                                             </span>
                                         </td>

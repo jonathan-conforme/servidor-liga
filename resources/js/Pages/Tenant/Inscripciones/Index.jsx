@@ -274,7 +274,7 @@ export default function Index({
 
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-800">Inscripciones y Plantillas</h1>
+                        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Inscripciones y Plantillas</h1>
                         <p className="text-sm text-gray-500">Asigna equipos, grupos y dorsales de los jugadores por torneo</p>
                     </div>
 
@@ -319,10 +319,10 @@ export default function Index({
                 </div>
 
                 {/* TABLA DE EQUIPOS INSCRITOS */}
-                <div className="bg-white shadow-md rounded my-6 overflow-x-auto">
+                <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white my-6">
                     <table className="min-w-full w-full bg-white">
                         <thead>
-                            <tr className="bg-gray-200 text-gray-600 uppercase text-sm leading-normal">
+                            <tr className="bg-slate-50 text-slate-500 uppercase text-xs font-semibold tracking-wider border-b border-slate-200">
                                 <th className="py-3 px-6 text-left">Equipo</th>
                                 <th className="py-3 px-6 text-left">Categoría</th>
                                 {esTorneoDeGrupos && (
@@ -332,7 +332,7 @@ export default function Index({
                                 <th className="py-3 px-6 text-center">Acciones</th>
                             </tr>
                         </thead>
-                        <tbody className="text-gray-600 text-sm font-light">
+                        <tbody className="text-slate-600 text-sm">
                             {!torneoSeleccionado || inscripciones.length === 0 ? (
                                 <tr>
                                     <td colSpan={esTorneoDeGrupos ? 5 : 4} className="py-10 text-center text-gray-500">
@@ -341,7 +341,7 @@ export default function Index({
                                 </tr>
                             ) : (
                                 inscripciones.map((item) => (
-                                    <tr key={item.id} className="border-b border-gray-200 hover:bg-gray-100">
+                                    <tr key={item.id} className="border-b border-slate-100 last:border-0 transition-colors hover:bg-slate-50/80">
                                         <td className="py-3 px-6 text-left whitespace-nowrap">
                                             <div className="flex items-center gap-3">
                                                 <Avatar sx={{ bgcolor: 'primary.main' }}>

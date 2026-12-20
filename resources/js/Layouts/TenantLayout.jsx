@@ -2,33 +2,17 @@ import ApplicationLogo from '@/Components/ApplicationLogo';
 import Dropdown from '@/Components/Dropdown';
 import FlashMessage from '@/Components/FlashMessage';
 import { Link, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 // Material UI Icons
-import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
-import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined';
-import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
-import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined';
-import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
 import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
-import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
-import SportsSoccerOutlinedIcon from '@mui/icons-material/SportsSoccerOutlined';
-import LeaderboardOutlinedIcon from '@mui/icons-material/LeaderboardOutlined';
-import MilitaryTechOutlinedIcon from '@mui/icons-material/MilitaryTechOutlined';
 import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
 import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined';
 import MenuIcon from '@mui/icons-material/Menu';
 import CloseIcon from '@mui/icons-material/Close';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
-import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
-import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
-import WorkspacePremiumOutlinedIcon from '@mui/icons-material/WorkspacePremiumOutlined';
-import SwapHorizOutlinedIcon from '@mui/icons-material/SwapHorizOutlined';
-import NewspaperOutlinedIcon from '@mui/icons-material/NewspaperOutlined';
-import CollectionsOutlinedIcon from '@mui/icons-material/CollectionsOutlined';
-import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
-import SportsOutlinedIcon from '@mui/icons-material/SportsOutlined';
+import { filtrarMenu } from '@/Layouts/tenantMenu';
 
 export default function TenantLayout({ header, children }) {
     const user = usePage().props.auth?.user;
@@ -36,6 +20,22 @@ export default function TenantLayout({ header, children }) {
     const { roles = [], permissions = [] } = usePage().props.auth ?? {};
 
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+    // Cierra el menú móvil con Escape y evita el scroll de fondo mientras está abierto
+    useEffect(() => {
+        if (!isSidebarOpen) return undefined;
+
+        const alPresionar = (e) => e.key === 'Escape' && setIsSidebarOpen(false);
+        const overflowPrevio = document.body.style.overflow;
+
+        document.addEventListener('keydown', alPresionar);
+        document.body.style.overflow = 'hidden';
+
+        return () => {
+            document.removeEventListener('keydown', alPresionar);
+            document.body.style.overflow = overflowPrevio;
+        };
+    }, [isSidebarOpen]);
 
     const getInitials = (name) => {
         if (!name) return 'U';
@@ -47,71 +47,20 @@ export default function TenantLayout({ header, children }) {
             .toUpperCase();
     };
 
-    const puede = (permiso) => {
-        if (roles.includes('Super Admin') || roles.includes('Administrador Liga')) return true;
-        return permissions.includes(permiso);
-    };
-
-    const tieneAcceso = (link) => {
-        if (link.requiredRole) {
-            return roles.includes(link.requiredRole) || roles.includes('Super Admin');
-        }
-        if (link.perm) {
-            return puede(link.perm);
-        }
-        return true;
-    };
-
-    // Menú estructurado por secciones lógicas (mismas rutas, roles y permisos intactos)
-    const menuSections = [
-        {
-            title: 'Competición',
-            items: [
-                { name: 'Categorías',    route: 'tenant.categorias.index',    icon: <CategoryOutlinedIcon fontSize="small" />,      perm: 'categorias.ver' },
-                { name: 'Torneos',       route: 'tenant.torneos.index',       icon: <EmojiEventsOutlinedIcon fontSize="small" />,   perm: 'torneos.ver' },
-                { name: 'Inscripciones', route: 'tenant.inscripciones.index', icon: <HowToRegOutlinedIcon fontSize="small" />,      perm: 'inscripciones.ver' },
-                { name: 'Jornadas',      route: 'tenant.jornadas.index',      icon: <EventNoteOutlinedIcon fontSize="small" />,     perm: 'jornadas.ver' },
-                { name: 'Partidos',      route: 'tenant.partidos.index',      icon: <SportsSoccerOutlinedIcon fontSize="small" />,  perm: 'partidos.ver' },
-            ],
-        },
-        {
-            title: 'Clubes y Plantillas',
-            items: [
-                { name: 'Equipos',        route: 'tenant.equipos.index',        icon: <GroupsOutlinedIcon fontSize="small" />,      perm: 'equipos.ver' },
-                { name: 'Jugadores',      route: 'tenant.jugadores.index',      icon: <PersonOutlinedIcon fontSize="small" />,      perm: 'jugadores.ver' },
-                { name: 'Transferencias', route: 'tenant.transferencias.index', icon: <SwapHorizOutlinedIcon fontSize="small" />,   perm: 'jugadores.ver' },
-                { name: 'Árbitros',       route: 'tenant.arbitros.index',       icon: <SportsOutlinedIcon fontSize="small" />,      perm: 'arbitros.ver' },
-            ],
-        },
-        {
-            title: 'Resultados y Palmarés',
-            items: [
-                { name: 'Tablas',     route: 'tenant.tablas.index',     icon: <LeaderboardOutlinedIcon fontSize="small" />,      perm: 'partidos.ver' },
-                { name: 'Goleadores', route: 'tenant.goleadores.index', icon: <MilitaryTechOutlinedIcon fontSize="small" />,     perm: 'partidos.ver' },
-                { name: 'Campeones',  route: 'tenant.campeones.index',  icon: <WorkspacePremiumOutlinedIcon fontSize="small" />, perm: 'torneos.ver' },
-            ],
-        },
-        {
-            title: 'Portal y Sistema',
-            items: [
-                { name: 'Noticias',       route: 'tenant.noticias.index',       icon: <NewspaperOutlinedIcon fontSize="small" />,      requiredRole: 'Administrador Liga' },
-                { name: 'Galerías',       route: 'tenant.galerias.index',       icon: <CollectionsOutlinedIcon fontSize="small" />,    requiredRole: 'Administrador Liga' },
-                { name: 'Patrocinadores', route: 'tenant.patrocinadores.index', icon: <StorefrontOutlinedIcon fontSize="small" />,     requiredRole: 'Administrador Liga' },
-                { name: 'Usuarios',       route: 'tenant.usuarios.index',       icon: <ManageAccountsOutlinedIcon fontSize="small" />, requiredRole: 'Administrador Liga' },
-                { name: 'Configuración',  route: 'tenant.configuracion.index',  icon: <SettingsOutlinedIcon fontSize="small" />,       requiredRole: 'Administrador Liga' },
-            ],
-        },
-    ]
-        .map((section) => ({
-            ...section,
-            items: section.items.filter(tieneAcceso),
-        }))
-        .filter((section) => section.items.length > 0);
+    const menuSections = filtrarMenu(roles, permissions);
 
     const primaryRole = roles[0] || 'Liga Activa';
 
     return (
         <div className="min-h-screen bg-slate-50/80 flex flex-col md:flex-row">
+            {/* Enlace de salto para teclado y lectores de pantalla */}
+            <a
+                href="#contenido-principal"
+                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[10000] focus:rounded-xl focus:bg-indigo-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+            >
+                Saltar al contenido
+            </a>
+
             {/* MOBILE HEADER */}
             <div className="bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 py-3 flex items-center justify-between md:hidden sticky top-0 z-40">
                 <Link href="/" className="flex items-center gap-2.5">
@@ -121,7 +70,9 @@ export default function TenantLayout({ header, children }) {
 
                 <button
                     onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                    aria-label="Abrir menú"
+                    aria-label={isSidebarOpen ? 'Cerrar menú' : 'Abrir menú'}
+                    aria-expanded={isSidebarOpen}
+                    aria-controls="menu-lateral"
                     className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors"
                 >
                     {isSidebarOpen ? <CloseIcon fontSize="small" /> : <MenuIcon fontSize="small" />}
@@ -130,6 +81,7 @@ export default function TenantLayout({ header, children }) {
 
             {/* SIDEBAR */}
             <aside
+                id="menu-lateral"
                 className={`
                     fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200/80
                     ${isSidebarOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full'}
@@ -160,7 +112,7 @@ export default function TenantLayout({ header, children }) {
                 </div>
 
                 {/* NAVEGACIÓN AGRUPADA CON SCROLL INDEPENDIENTE */}
-                <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+                <nav aria-label="Navegación principal" className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
                     {!tenantSinSuscripcion ? (
                         menuSections.map((section) => (
                             <div key={section.title}>
@@ -178,6 +130,7 @@ export default function TenantLayout({ header, children }) {
                                                 key={link.name}
                                                 href={route().has(link.route) ? route(link.route) : '#'}
                                                 onClick={() => setIsSidebarOpen(false)}
+                                                aria-current={active ? 'page' : undefined}
                                                 className={`
                                                     group flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all duration-150
                                                     ${
@@ -323,10 +276,14 @@ export default function TenantLayout({ header, children }) {
                     </div>
                 )}
 
-                <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto">
+                <main id="contenido-principal" tabIndex={-1} className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto focus:outline-none">
                     {!tenantSinSuscripcion && header && (
                         <div className="mb-6">
-                            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{header}</h1>
+                            {typeof header === 'string' ? (
+                                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{header}</h1>
+                            ) : (
+                                header
+                            )}
                         </div>
                     )}
 

@@ -77,7 +77,7 @@ export default function Index({ torneos = [], torneoSeleccionado = null, jornada
 
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-800">Jornadas del Torneo</h1>
+                        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Jornadas del Torneo</h1>
                         <p className="text-sm text-gray-500">Programación, estado de fechas y suspensiones generales</p>
                     </div>
 
@@ -97,10 +97,10 @@ export default function Index({ torneos = [], torneoSeleccionado = null, jornada
                 </div>
 
                 {/* TABLA DE JORNADAS */}
-                <div className="bg-white shadow-md rounded my-6 overflow-x-auto">
+                <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white my-6">
                     <table className="min-w-full w-full bg-white">
                         <thead>
-                            <tr className="bg-gray-200 text-gray-600 uppercase text-sm leading-normal">
+                            <tr className="bg-slate-50 text-slate-500 uppercase text-xs font-semibold tracking-wider border-b border-slate-200">
                                 <th className="py-3 px-6 text-left">N°</th>
                                 <th className="py-3 px-6 text-left">Nombre Jornada</th>
                                 <th className="py-3 px-6 text-center">Fecha Programada</th>
@@ -108,7 +108,7 @@ export default function Index({ torneos = [], torneoSeleccionado = null, jornada
                                 <th className="py-3 px-6 text-center">Acciones</th>
                             </tr>
                         </thead>
-                        <tbody className="text-gray-600 text-sm font-light">
+                        <tbody className="text-slate-600 text-sm">
                             {jornadas.length === 0 ? (
                                 <tr>
                                     <td colSpan="5" className="py-10 text-center text-gray-500">
@@ -117,7 +117,7 @@ export default function Index({ torneos = [], torneoSeleccionado = null, jornada
                                 </tr>
                             ) : (
                                 jornadas.map((j) => (
-                                    <tr key={j.id} className="border-b border-gray-200 hover:bg-gray-100">
+                                    <tr key={j.id} className="border-b border-slate-100 last:border-0 transition-colors hover:bg-slate-50/80">
                                         <td className="py-3 px-6 text-left font-bold">#{j.numero}</td>
                                         <td className="py-3 px-6 text-left font-medium text-gray-800">
                                             {j.nombre || `Jornada ${j.numero}`}
