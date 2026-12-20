@@ -5,32 +5,48 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 class CheckTenantSubscription
 {
-    /**
-     * Handle an incoming request.
-     */
+    public static function forgetCache(int $tenantId): void
+    {
+        Cache::forget("tenant:{$tenantId}:suscripcion_activa");
+    }
+
     public function handle(Request $request, Closure $next): Response
     {
         $user = Auth::user();
 
-        // Si el usuario está logueado y pertenece a un Tenant (Liga)
-        if ($user && $user->tenant_id) {
+        if ($user && $user->tenant_id && ! $user->hasRole('Super Admin')) {
+            $cacheKey = "tenant:{$user->tenant_id}:suscripcion_activa";
 
-            // Buscamos la última suscripción activa de este tenant
-            
-            $tieneSuscripcionActiva = \DB::table('suscripcions')
-                ->where('tenant_id', $user->tenant_id)
-                ->where('fecha_fin', '>=', now()) // Que no esté vencida por fecha
-                ->where('estado', '=', 'ACTIVA')  // Que el estado sea estrictamente ACTIVA
-                ->exists();
+            $tieneSuscripcionActiva = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($user) {
+                return DB::table('suscripcions')
+                    ->where('tenant_id', $user->tenant_id)
+                    ->where('fecha_fin', '>=', now())
+                    ->where('estado', '=', 'ACTIVA')
+                    ->exists();
+            });
 
-            // Si NO tiene una suscripción que cumpla esto, se activa el bloqueo en React
             if (! $tieneSuscripcionActiva) {
                 Inertia::share('tenantSinSuscripcion', true);
+
+                $esEscritura = in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'], true);
+                $esRenovacion = $request->routeIs('tenant.configuracion.*');
+
+                if ($esEscritura && ! $esRenovacion) {
+                    if ($request->expectsJson()) {
+                        return response()->json([
+                            'message' => 'La suscripción de la liga está vencida. Renueva el plan para realizar cambios.',
+                        ], 403);
+                    }
+
+                    return back()->with('error', 'La suscripción de la liga está vencida. Renueva el plan para realizar cambios.');
+                }
             }
         }
 

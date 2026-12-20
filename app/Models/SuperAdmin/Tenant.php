@@ -3,7 +3,7 @@
 namespace App\Models\SuperAdmin;
 
 use Illuminate\Database\Eloquent\Model;
-use App\Models\User;  
+use App\Models\User;
 
 class Tenant extends Model
 {
@@ -21,12 +21,17 @@ class Tenant extends Model
         'ciudad',
         'provincia',
         'canton',
-        'activo'
-
-
-
+        'onboarding_estado',
+    'onboarding_completado_at',
 
     ];
+
+    protected $casts = [
+        'activo' => 'boolean',
+        'onboarding_estado' => 'array',
+        'onboarding_completado_at' => 'datetime',
+    ];
+
 
     public function users()
     {

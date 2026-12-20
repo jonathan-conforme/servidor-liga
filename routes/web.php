@@ -1,7 +1,11 @@
 <?php
 
+use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\Auth\RegistroLigaController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Publico\PortalLigaController;
+use App\Http\Controllers\Publico\PushSuscripcionController;
 use App\Http\Controllers\SuperAdmin\PagoController;
 use App\Http\Controllers\SuperAdmin\PlanController;
 use App\Http\Controllers\SuperAdmin\SuscripcionController;
@@ -18,6 +22,7 @@ use App\Http\Controllers\Tenant\InscripcionController;
 use App\Http\Controllers\Tenant\JornadaController;
 use App\Http\Controllers\Tenant\JugadorController;
 use App\Http\Controllers\Tenant\NoticiaController;
+use App\Http\Controllers\Tenant\OnboardingController;
 use App\Http\Controllers\Tenant\PartidoArbitroController;
 use App\Http\Controllers\Tenant\PartidoController;
 use App\Http\Controllers\Tenant\PatrocinadorController;
@@ -25,8 +30,6 @@ use App\Http\Controllers\Tenant\TablaPosicionesController;
 use App\Http\Controllers\Tenant\TorneoController;
 use App\Http\Controllers\Tenant\TransferenciaController;
 use App\Http\Controllers\Tenant\UsuarioController;
-use App\Http\Controllers\Publico\PushSuscripcionController;
-use App\Http\Controllers\Publico\PortalLigaController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -34,13 +37,31 @@ use Inertia\Inertia;
 Route::get('/', function () {
     return Inertia::render('Welcome', [
         'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
+        'canRegister' => Route::has('registro-liga.create'),
         'laravelVersion' => Application::VERSION,
         'phpVersion' => PHP_VERSION,
     ]);
 });
 
 Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
+
+// AUTOSERVICIO DE LIGAS (correo + token y Google OAuth)
+Route::middleware('guest')->group(function () {
+    Route::get('/registro-liga', [RegistroLigaController::class, 'create'])->name('registro-liga.create');
+    Route::post('/registro-liga', [RegistroLigaController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('registro-liga.store');
+    Route::get('/registro-liga/verificar/{token}', [RegistroLigaController::class, 'verificar'])
+        ->middleware('throttle:20,1')
+        ->name('registro-liga.verificar');
+
+    Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
+    Route::get('/registro-liga/google/completar', [GoogleAuthController::class, 'mostrarCompletar'])
+        ->name('registro-liga.google.completar');
+    Route::post('/registro-liga/google/completar', [GoogleAuthController::class, 'guardarCompletar'])
+        ->name('registro-liga.google.completar.store');
+});
 
 // PORTAL PÚBLICO DE LIGAS (Sin login requerido)
 Route::get('/ligas', [PortalLigaController::class, 'directorio'])->name('public.ligas.index');
@@ -60,42 +81,27 @@ Route::middleware(['auth', 'role:Super Admin'])
     ->group(function () {
         Route::get('/dashboard', fn () => Inertia::render('SuperAdmin/Dashboard'))->name('dashboard');
 
-        // 1. PLANES: Sí cumple con un Resource, pero solo usa 4 métodos.
-        Route::resource('plan', PlanController::class)->only([
-            'index', 'store', 'update', 'destroy', 'create', 'edit',
-        ]);
+        Route::resource('planes', PlanController::class)->names('plan');
 
-        // 2. SUSCRIPCIONES: Combinación limpia de Resource limitado + rutas personalizadas
-        // Cambia esto en tu web.php:
-        // En tu routes/web.php cambia tu recurso por esto:
         Route::resource('suscripciones', SuscripcionController::class)
             ->parameters(['suscripciones' => 'suscripcion']);
-        Route::resource('suscripcion', SuscripcionController::class)->only([
-            'index', 'store', 'update', 'destroy', 'create', 'edit',
-        ]);
-        Route::resource('suscripciones', SuscripcionController::class);
         Route::prefix('suscripciones/{suscripcion}')->name('suscripciones.')->group(function () {
             Route::patch('activar', [SuscripcionController::class, 'activar'])->name('activar');
             Route::patch('suspender', [SuscripcionController::class, 'suspender'])->name('suspender');
             Route::patch('cancelar', [SuscripcionController::class, 'cancelar'])->name('cancelar');
         });
-        // 3. PAGOS: Resource limitado (solo Index, Store y Destroy)
-        Route::resource('pagos', PagoController::class)->only([
-            'index', 'store', 'destroy',
-        ]);
-        // 4. TENANTS: (Asumiendo que usa el CRUD completo, se deja normal)
-        Route::resource('tenants', TenantController::class);
+
         Route::resource('pagos', PagoController::class);
         Route::patch('pagos/{pago}/aprobar', [PagoController::class, 'aprobar'])->name('pagos.aprobar');
         Route::patch('pagos/{pago}/anular', [PagoController::class, 'anular'])->name('pagos.anular');
 
+        Route::resource('tenants', TenantController::class);
     });
 
 Route::middleware(['auth', 'role:Administrador Liga|Editor|Operador'])
     ->prefix('tenant')
     ->name('tenant.')
     ->group(function () {
-
         Route::get('/dashboard', fn () => Inertia::render('Tenant/Dashboard'))->name('dashboard');
 
         // CATEGORÍAS
@@ -155,13 +161,11 @@ Route::middleware(['auth', 'role:Administrador Liga|Editor|Operador'])
             Route::delete('partidos/{partido}/eventos/{evento}', [EventoPartidoController::class, 'destroy'])->name('partidos.eventos.destroy');
         });
 
-        // tablas de posisiones
-        // TABLA DE POSICIONES
+        // TABLAS
         Route::get('tablas', [TablaPosicionesController::class, 'index'])
             ->middleware('permission:partidos.ver')
             ->name('tablas.index');
 
-        // TABLA DE GOLEADORES
         Route::get('goleadores', [GoleadorController::class, 'index'])
             ->middleware('permission:partidos.ver')
             ->name('goleadores.index');
@@ -170,9 +174,15 @@ Route::middleware(['auth', 'role:Administrador Liga|Editor|Operador'])
         Route::resource('arbitros', ArbitroController::class)->only(['index'])->middleware('permission:arbitros.ver');
         Route::resource('arbitros', ArbitroController::class)->only(['store', 'update', 'destroy'])->middleware('permission:arbitros.editar');
 
-        // configuracion del usuario
+        // CONFIGURACIÓN
         Route::get('configuracion', [ConfiguracionController::class, 'index'])->name('configuracion.index');
         Route::post('configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');
+
+        //
+        Route::get('/onboarding', [OnboardingController::class, 'index'])
+            ->name('onboarding.index');
+        Route::post('/onboarding/completar', [OnboardingController::class, 'completar'])
+            ->name('onboarding.completar');
 
         // USUARIOS: solo el administrador de la liga
         Route::middleware('role:Administrador Liga')->group(function () {
@@ -180,8 +190,8 @@ Route::middleware(['auth', 'role:Administrador Liga|Editor|Operador'])
                 ->only(['index', 'store', 'update'])
                 ->parameters(['usuarios' => 'usuario']);
             Route::patch('usuarios/{usuario}/estado', [UsuarioController::class, 'estado'])->name('usuarios.estado');
-
         });
+
         Route::resource('campeones', CampeonController::class)
             ->parameters(['campeones' => 'campeon'])
             ->except(['create', 'show', 'edit']);
@@ -200,6 +210,6 @@ Route::middleware(['auth', 'role:Administrador Liga|Editor|Operador'])
 
         Route::resource('transferencias', TransferenciaController::class)
             ->except(['create', 'show', 'edit']);
-
     });
+
 require __DIR__.'/auth.php';
