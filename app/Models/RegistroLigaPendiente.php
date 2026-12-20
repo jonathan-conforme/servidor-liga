@@ -15,14 +15,17 @@ class RegistroLigaPendiente extends Model
         'telefono',
         'password_hash',
         'google_id',
-        'token_hash',
+        'nombre_liga',
+        'pin_hash',
+        'intentos',
+        'pin_enviado_en',
         'expira_en',
         'consumido_en',
     ];
 
     protected $hidden = [
         'password_hash',
-        'token_hash',
+        'pin_hash',
     ];
 
     protected function casts(): array
@@ -30,6 +33,7 @@ class RegistroLigaPendiente extends Model
         return [
             'expira_en' => 'datetime',
             'consumido_en' => 'datetime',
+            'pin_enviado_en' => 'datetime',
         ];
     }
 

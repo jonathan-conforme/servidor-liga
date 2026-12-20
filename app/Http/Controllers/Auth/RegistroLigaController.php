@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\IniciarRegistroLigaRequest;
 use App\Models\RegistroLigaPendiente;
+use App\Services\RegistroLigaPinService;
 use App\Services\RegistroLigaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,85 +15,168 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class RegistroLigaController extends Controller
 {
+    private const SESSION_EMAIL = 'registro_liga_email';
+
     public function create(): Response
     {
         return Inertia::render('Auth/RegistroLiga');
     }
 
-    public function store(IniciarRegistroLigaRequest $request): RedirectResponse
+    /** Paso 1: guarda el registro pendiente y envía el PIN por correo. */
+    public function store(IniciarRegistroLigaRequest $request, RegistroLigaPinService $pines): RedirectResponse
     {
-        $tokenPlano = Str::random(64);
-        $tokenHash = hash('sha256', $tokenPlano);
+        $email = mb_strtolower($request->validated('email'));
+        $cedula = $request->validated('cedula');
+
+        // La cédula es única: si otro intento pendiente la usaba con otro correo, se descarta.
+        RegistroLigaPendiente::query()
+            ->where('cedula', $cedula)
+            ->where('email', '!=', $email)
+            ->delete();
 
         $pendiente = RegistroLigaPendiente::query()->updateOrCreate(
-            ['email' => mb_strtolower($request->validated('email'))],
+            ['email' => $email],
             [
                 'name' => $request->validated('name'),
-                'cedula' => $request->validated('cedula'),
+                'cedula' => $cedula,
                 'telefono' => $request->validated('telefono') ?? null,
+                'nombre_liga' => $request->validated('nombre_liga'),
                 'password_hash' => Hash::make($request->validated('password')),
-                'token_hash' => $tokenHash,
-                'expira_en' => now()->addMinutes(60),
+                'expira_en' => now()->addMinutes(RegistroLigaPinService::VIGENCIA_MINUTOS),
                 'consumido_en' => null,
             ]
         );
 
-        // Guarda el nombre de liga en sesión/cache o notificación sin loguear el token.
-        cache()->put(
-            "registro_liga:nombre:{$pendiente->id}",
-            $request->validated('nombre_liga'),
-            now()->addMinutes(60)
-        );
+        try {
+            $pines->emitir($pendiente);
+        } catch (Throwable $e) {
+            report($e);
 
-        // TODO: enviar Notification/Mailable con route('registro-liga.verificar', ['token' => $tokenPlano]).
+            return back()
+                ->withInput($request->safe()->except(['password', 'password_confirmation']))
+                ->withErrors(['email' => 'No pudimos enviar el código a tu correo. Inténtalo de nuevo en unos minutos.']);
+        }
 
-        return back()->with('status', 'Te enviamos un enlace de verificación para activar tu liga.');
+        $request->session()->put(self::SESSION_EMAIL, $email);
+
+        return redirect()->route('registro-liga.pin');
     }
 
-    public function verificar(Request $request, string $token, RegistroLigaService $registroLigaService): RedirectResponse
+    /** Paso 2: pantalla donde se escribe el PIN. */
+    public function pin(Request $request, RegistroLigaPinService $pines): Response|RedirectResponse
     {
-        $tokenHash = hash('sha256', $token);
+        $pendiente = $this->pendienteDeSesion($request);
 
-        $user = DB::transaction(function () use ($tokenHash, $registroLigaService) {
+        if (! $pendiente) {
+            return redirect()->route('registro-liga.create');
+        }
+
+        return Inertia::render('Auth/VerificarPin', [
+            'email' => $this->ocultarEmail($pendiente->email),
+            'vigenciaMinutos' => RegistroLigaPinService::VIGENCIA_MINUTOS,
+            'segundosReenvio' => $pines->segundosParaReenvio($pendiente),
+        ]);
+    }
+
+    /** Paso 3: valida el PIN, crea la liga y entra al onboarding. */
+    public function verificar(Request $request, RegistroLigaPinService $pines, RegistroLigaService $registroLigaService): RedirectResponse
+    {
+        $request->validate(['pin' => ['required', 'digits:6']]);
+
+        $email = $request->session()->get(self::SESSION_EMAIL);
+
+        if (! $email) {
+            return redirect()->route('registro-liga.create');
+        }
+
+        $resultado = DB::transaction(function () use ($email, $request, $pines, $registroLigaService) {
             $pendiente = RegistroLigaPendiente::query()
-                ->where('token_hash', $tokenHash)
+                ->where('email', $email)
                 ->lockForUpdate()
                 ->first();
 
             if (! $pendiente || ! $pendiente->estaVigente()) {
-                return null;
+                return ['error' => 'El código venció. Pide uno nuevo.'];
             }
 
-            $nombreLiga = cache()->pull(
-                "registro_liga:nombre:{$pendiente->id}",
-                "Liga de {$pendiente->name}"
-            );
+            if ($pendiente->intentos >= RegistroLigaPinService::MAX_INTENTOS) {
+                return ['error' => 'Demasiados intentos. Pide un código nuevo.'];
+            }
 
-            $userCreado = $registroLigaService->aprovisionar([
+            if (! $pines->coincide($pendiente, $request->input('pin'))) {
+                $pendiente->increment('intentos');
+                $restantes = max(0, RegistroLigaPinService::MAX_INTENTOS - $pendiente->intentos);
+
+                return ['error' => $restantes > 0
+                    ? "Código incorrecto. Te quedan {$restantes} intentos."
+                    : 'Demasiados intentos. Pide un código nuevo.'];
+            }
+
+            $user = $registroLigaService->aprovisionar([
                 'name' => $pendiente->name,
                 'email' => $pendiente->email,
                 'cedula' => $pendiente->cedula,
                 'telefono' => $pendiente->telefono,
-                'nombre_liga' => $nombreLiga,
+                'nombre_liga' => $pendiente->nombre_liga ?: "Liga de {$pendiente->name}",
                 'password_hash' => $pendiente->password_hash,
             ]);
 
-            $pendiente->update(['consumido_en' => now()]);
+            $pendiente->update(['consumido_en' => now(), 'pin_hash' => null]);
 
-            return $userCreado;
+            return ['user' => $user];
         });
 
-        if (! $user) {
-            return redirect()->route('registro-liga.create')
-                ->withErrors(['token' => 'El enlace de verificación es inválido, ya fue usado o expiró.']);
+        if (isset($resultado['error'])) {
+            return back()->withErrors(['pin' => $resultado['error']]);
         }
 
-        Auth::login($user);
+        $request->session()->forget(self::SESSION_EMAIL);
+        Auth::login($resultado['user']);
         $request->session()->regenerate();
 
         return redirect()->route('tenant.onboarding.index');
+    }
+
+    public function reenviar(Request $request, RegistroLigaPinService $pines): RedirectResponse
+    {
+        $pendiente = $this->pendienteDeSesion($request);
+
+        if (! $pendiente) {
+            return redirect()->route('registro-liga.create');
+        }
+
+        if ($pines->segundosParaReenvio($pendiente) > 0) {
+            return back()->withErrors(['pin' => 'Espera unos segundos antes de pedir otro código.']);
+        }
+
+        try {
+            $pines->emitir($pendiente);
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['pin' => 'No pudimos enviar el código. Inténtalo de nuevo en unos minutos.']);
+        }
+
+        return back()->with('success', 'Te enviamos un código nuevo.');
+    }
+
+    private function pendienteDeSesion(Request $request): ?RegistroLigaPendiente
+    {
+        $email = $request->session()->get(self::SESSION_EMAIL);
+
+        return $email
+            ? RegistroLigaPendiente::query()->where('email', $email)->whereNull('consumido_en')->first()
+            : null;
+    }
+
+    private function ocultarEmail(string $email): string
+    {
+        [$local, $dominio] = explode('@', $email, 2);
+
+        return Str::substr($local, 0, 2).str_repeat('•', max(1, min(6, Str::length($local) - 2))).'@'.$dominio;
     }
 }

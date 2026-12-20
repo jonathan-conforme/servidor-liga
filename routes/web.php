@@ -45,15 +45,20 @@ Route::get('/', function () {
 
 Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
 
-// AUTOSERVICIO DE LIGAS (correo + token y Google OAuth)
+// AUTOSERVICIO DE LIGAS (correo + PIN y Google OAuth)
 Route::middleware('guest')->group(function () {
     Route::get('/registro-liga', [RegistroLigaController::class, 'create'])->name('registro-liga.create');
     Route::post('/registro-liga', [RegistroLigaController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('registro-liga.store');
-    Route::get('/registro-liga/verificar/{token}', [RegistroLigaController::class, 'verificar'])
-        ->middleware('throttle:20,1')
+    Route::get('/registro-liga/verificar', [RegistroLigaController::class, 'pin'])
+        ->name('registro-liga.pin');
+    Route::post('/registro-liga/verificar', [RegistroLigaController::class, 'verificar'])
+        ->middleware('throttle:10,1')
         ->name('registro-liga.verificar');
+    Route::post('/registro-liga/reenviar', [RegistroLigaController::class, 'reenviar'])
+        ->middleware('throttle:5,1')
+        ->name('registro-liga.reenviar');
 
     Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');
     Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');

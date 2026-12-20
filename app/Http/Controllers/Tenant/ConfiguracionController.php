@@ -62,6 +62,11 @@ class ConfiguracionController extends Controller
             'canton' => ['required_with:provincia', 'string', Rule::in(UbicacionEcuador::cantones($request->input('provincia')))],
             'color_principal' => ['sometimes', 'nullable', 'regex:/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/'],
 
+            // Marca de la página pública (el onboarding también los envía)
+            'nombre'          => ['sometimes', 'required', 'string', 'max:120'],
+            'provincia'       => ['sometimes', 'nullable', 'string', 'max:80'],
+            'color_principal' => ['sometimes', 'nullable', 'regex:/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/'],
+
             // [MVP 2 - DESCOMENTAR TRAS AGREGAR COLUMNAS EN MIGRACIÓN]
             // 'color_primario'   => ['nullable', 'regex:/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/'],
             // 'color_secundario' => ['nullable', 'regex:/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/'],

@@ -35,6 +35,7 @@ export default function Index({ tenant }) {
         // MVP 1
         telefono: tenant.telefono || '',
         logo: null,
+        color_principal: tenant.color_principal || '#4f46e5',
 
         // [MVP 2 - DESCOMENTAR AL HABILITAR PERSONALIZACIÓN AVANZADA]
         // color_primario: tenant.color_primario || '#1e1b4b',
@@ -242,6 +243,33 @@ export default function Index({ tenant }) {
                             error={Boolean(errors.telefono)}
                             helperText={errors.telefono}
                         />
+                    </div>
+
+                    <div className="max-w-md space-y-2">
+                        <label className="text-xs font-semibold text-slate-600 block">
+                            Color de tu página pública
+                        </label>
+                        <div className="flex items-center gap-3">
+                            <input
+                                type="color"
+                                value={data.color_principal}
+                                onChange={(e) => setData('color_principal', e.target.value)}
+                                className="h-10 w-14 rounded-lg border border-slate-300 p-1 cursor-pointer"
+                            />
+                            <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-700">
+                                {data.color_principal}
+                            </span>
+                            <span
+                                className="h-6 flex-1 rounded-full"
+                                style={{ backgroundColor: data.color_principal }}
+                            />
+                        </div>
+                        <p className="text-xs text-slate-400">
+                            Se usa en el encabezado y la portada de tu portal público.
+                        </p>
+                        {errors.color_principal && (
+                            <p className="text-xs text-red-600">{errors.color_principal}</p>
+                        )}
                     </div>
 
                     {/* =====================================================================
