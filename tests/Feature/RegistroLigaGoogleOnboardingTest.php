@@ -145,6 +145,50 @@ class RegistroLigaGoogleOnboardingTest extends TestCase
             ->assertRedirect(route('tenant.torneos.index'));
     }
 
+    public function test_onboarding_crea_torneo_y_categoria_y_marca_estado(): void
+    {
+        $this->seed(\Database\Seeders\RoleSeeder::class);
+        $this->seed(\Database\Seeders\PermisoSeeder::class);
+
+        $plan = Plan::query()->create([
+            'nombre' => 'Plan Gratis', 'precio' => 0, 'duracion_dias' => 15, 'activo' => true,
+        ]);
+
+        $tenant = Tenant::query()->create([
+            'nombre' => 'Liga Datos', 'slug' => 'liga-datos', 'subdominio' => 'liga-datos',
+            'email' => 'datos@liga.test', 'cedula' => $this->cedulaValidaEcuador('091111112'),
+            'administrador' => 'Admin Datos', 'activo' => true,
+            'onboarding_estado' => ['liga_creada' => true, 'torneo_creado' => false, 'equipos_creados' => false],
+            'onboarding_completado_at' => null,
+        ]);
+
+        $user = User::factory()->create(['tenant_id' => $tenant->id, 'activo' => true]);
+        $user->assignRole('Administrador Liga');
+
+        DB::table('suscripcions')->insert([
+            'tenant_id' => $tenant->id, 'plan_id' => $plan->id, 'estado' => 'ACTIVA',
+            'fecha_inicio' => now()->toDateString(), 'fecha_fin' => now()->addDays(15)->toDateString(),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $this->actingAs($user)->post(route('tenant.onboarding.torneo-categoria'), [
+            'nombre' => 'Clausura 2026',
+            'anio' => 2026,
+            'fecha_inicio' => '2026-12-20',
+            'tipo_competicion' => 'LIGA',
+            'categoria_nombre' => 'Primera A',
+            'categoria_edad_min' => 18,
+            'categoria_edad_max' => 40,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertDatabaseHas('torneos', ['tenant_id' => $tenant->id, 'nombre' => 'Clausura 2026']);
+        $this->assertDatabaseHas('categorias', ['tenant_id' => $tenant->id, 'nombre' => 'Primera A']);
+
+        $estado = $tenant->fresh()->onboarding_estado;
+        $this->assertTrue($estado['torneo_creado']);
+        $this->assertTrue($estado['categoria_creada']);
+    }
+
     private function cedulaValidaEcuador(string $baseNueveDigitos = '091234567'): string
     {
         $coeficientes = [2, 1, 2, 1, 2, 1, 2, 1, 2];
