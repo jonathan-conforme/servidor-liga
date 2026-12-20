@@ -114,7 +114,7 @@ export default function Index({ auth, categorias }) {
                 <Head title="Categorías" />
 
                 <div className="flex justify-between items-center mb-6">
-                    <h1 className="text-2xl font-bold text-gray-800">Categorías de la Liga</h1>
+                    <h1 className="text-2xl font-bold tracking-tight text-slate-900">Categorías de la Liga</h1>
                     <Button
                         variant="contained"
                         color="primary"
@@ -125,17 +125,17 @@ export default function Index({ auth, categorias }) {
                 </div>
 
                 {/* TABLA DE CATEGORÍAS */}
-                <div className="bg-white shadow-md rounded my-6 overflow-x-auto">
+                <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white my-6">
                     <table className="min-w-full w-full bg-white">
                         <thead>
-                            <tr className="bg-gray-200 text-gray-600 uppercase text-sm leading-normal">
+                            <tr className="bg-slate-50 text-slate-500 uppercase text-xs font-semibold tracking-wider border-b border-slate-200">
                                 <th className="py-3 px-6 text-left">Nombre</th>
                                 <th className="py-3 px-6 text-left">Edades</th>
                                 <th className="py-3 px-6 text-center">Estado</th>
                                 <th className="py-3 px-6 text-center">Acciones</th>
                             </tr>
                         </thead>
-                        <tbody className="text-gray-600 text-sm font-light">
+                        <tbody className="text-slate-600 text-sm">
                             {listaCategorias.length === 0 ? (
                                 <tr>
                                     <td colSpan="4" className="py-10 text-center text-gray-500">
@@ -144,7 +144,7 @@ export default function Index({ auth, categorias }) {
                                 </tr>
                             ) : (
                                 listaCategorias.map((categoria) => (
-                                    <tr key={categoria.id} className="border-b border-gray-200 hover:bg-gray-100">
+                                    <tr key={categoria.id} className="border-b border-slate-100 last:border-0 transition-colors hover:bg-slate-50/80">
                                         <td className="py-3 px-6 text-left whitespace-nowrap">
                                             <div className="font-medium text-gray-900">{categoria.nombre}</div>
                                             <div className="text-xs text-gray-500">{categoria.descripcion}</div>
@@ -155,7 +155,7 @@ export default function Index({ auth, categorias }) {
                                                 : 'Libre'}
                                         </td>
                                         <td className="py-3 px-6 text-center">
-                                            <span className={`py-1 px-3 rounded-full text-xs ${categoria.activo ? 'bg-green-200 text-green-600' : 'bg-red-200 text-red-600'}`}>
+                                            <span className={`py-1 px-3 rounded-full text-xs ${categoria.activo ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 font-semibold' : 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/20 font-semibold'}`}>
                                                 {categoria.activo ? 'Activo' : 'Inactivo'}
                                             </span>
                                         </td>
