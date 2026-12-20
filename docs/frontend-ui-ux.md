@@ -1,5 +1,7 @@
 # Mejora del Frontend: análisis, cambios y recomendaciones
 
+> Rama `mejora-frontend-ui-v2`, basada en `feature/portal-publico-diseno-app` (incluye el portal con diseño tipo app y el nuevo login). Las secciones sobre el portal describen el diseño clásico; el diseño "app" oscuro (`PortalDisenoApp`) no se modificó.
+
 Alcance: solo capa visual (React/Inertia, Tailwind, MUI). No se tocó backend, rutas, servicios, permisos ni `package.json`. No se instaló ninguna dependencia.
 
 ## 1. Tecnologías detectadas (según `package.json` y configuración)
