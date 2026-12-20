@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import AuthShell, { Aviso, BotonNegro } from '@/Components/Auth/AuthShell';
 
 const LARGO = 6;
@@ -9,10 +9,11 @@ export default function VerificarPin({ email, vigenciaMinutos, segundosReenvio }
     const [digitos, setDigitos] = useState(Array(LARGO).fill(''));
     const [segundos, setSegundos] = useState(segundosReenvio || 0);
     const refs = useRef([]);
-    const form = useForm({ pin: '' });
+    const [procesando, setProcesando] = useState(false);
+    const enviando = useRef(false);
 
     const pin = digitos.join('');
-    const error = form.errors.pin || erroresPagina?.pin;
+    const error = erroresPagina?.pin;
 
     useEffect(() => {
         if (segundos <= 0) return undefined;
@@ -20,11 +21,21 @@ export default function VerificarPin({ email, vigenciaMinutos, segundosReenvio }
         return () => clearTimeout(t);
     }, [segundos]);
 
+    // Se llama solo cuando los 6 dígitos están completos (también al pegar el código).
     const enviar = (valor) => {
-        form.transform(() => ({ pin: valor })).post(route('registro-liga.verificar'), {
+        if (enviando.current) return;
+        enviando.current = true;
+        setProcesando(true);
+
+        router.post(route('registro-liga.verificar'), { pin: valor }, {
+            preserveScroll: true,
             onError: () => {
                 setDigitos(Array(LARGO).fill(''));
-                refs.current[0]?.focus();
+                setTimeout(() => refs.current[0]?.focus(), 0);
+            },
+            onFinish: () => {
+                enviando.current = false;
+                setProcesando(false);
             },
         });
     };
@@ -77,7 +88,7 @@ export default function VerificarPin({ email, vigenciaMinutos, segundosReenvio }
     };
 
     return (
-        <AuthShell titulo="Último pase" headTitle="Confirma tu correo — Liga Manager">
+        <AuthShell titulo="Último pase" subtitulo="Confirma tu correo para crear tu liga." headTitle="Confirma tu correo — Liga Manager">
             <Aviso>{flash?.success}</Aviso>
 
             <p className="text-center text-[15px] leading-relaxed text-slate-700">
@@ -118,10 +129,13 @@ export default function VerificarPin({ email, vigenciaMinutos, segundosReenvio }
                 {error && <p className="mt-3 text-center text-sm font-semibold text-red-600">{error}</p>}
 
                 <div className="mt-6">
-                    <BotonNegro type="submit" procesando={form.processing} disabled={pin.length < LARGO}>
-                        Confirmar y crear mi liga
+                    <BotonNegro type="submit" procesando={procesando} disabled={pin.length < LARGO}>
+                        {procesando ? 'Verificando…' : 'Confirmar y crear mi liga'}
                     </BotonNegro>
                 </div>
+                <p className="mt-3 text-center text-xs text-slate-500">
+                    Se confirma solo al completar los 6 dígitos.
+                </p>
             </form>
 
             <div className="mt-5 text-center text-sm text-slate-600">

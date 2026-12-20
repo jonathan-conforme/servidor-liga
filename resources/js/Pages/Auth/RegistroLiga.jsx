@@ -30,7 +30,7 @@ export default function RegistroLiga() {
     const cedulaMal = data.cedula.length === 10 && !cedulaEcuatorianaValida(data.cedula);
 
     return (
-        <AuthShell titulo="Crea tu liga" headTitle="Crear mi liga — Liga Manager">
+        <AuthShell titulo="Crea tu liga" subtitulo="Plan Gratis de 15 días, sin tarjeta." headTitle="Crear mi liga — Liga Manager">
             <BotonGoogle href={route('auth.google')}>Registrarme con Google</BotonGoogle>
 
             <Separador>o con tu correo</Separador>
