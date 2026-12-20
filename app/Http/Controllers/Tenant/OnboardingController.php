@@ -7,9 +7,9 @@ use App\Http\Requests\Tenant\Onboarding\StoreTorneoCategoriaOnboardingRequest;
 use App\Models\SuperAdmin\Tenant;
 use App\Services\Tenant\CategoriaService;
 use App\Services\Tenant\TorneoService;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
