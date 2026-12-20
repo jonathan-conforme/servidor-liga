@@ -112,6 +112,14 @@ VAPID_PUBLIC_KEY=
 VAPID_PRIVATE_KEY=
 VAPID_SUBJECT=mailto:tu-correo@ejemplo.com
 VITE_VAPID_PUBLIC_KEY="${VAPID_PUBLIC_KEY}"
+
+# Correo (el registro de liga envía un PIN de 6 dígitos)
+MAIL_MAILER=smtp        # en desarrollo puedes usar "log" y leer el PIN en storage/logs/laravel.log
+MAIL_HOST=
+MAIL_PORT=587
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_FROM_ADDRESS="no-responder@tu-dominio.com"
 ```
 
 > [!NOTE]
@@ -306,7 +314,9 @@ En producción necesitas además un proceso para la cola (`queue:work`), otro pa
 | 🟡 | Notificaciones push: suscripción lista, **falta el envío al registrar eventos** |
 | 🟡 | Rol Dirigente: definido, sin portal propio |
 | ⬜ | Registro de usuarios por **correo, token o PIN** (invitaciones) |
-| ⬜ | **Asistente de primeros pasos** (wizard) para el administrador de la liga |
+| ✅ | **Registro de liga por correo con PIN** de 6 dígitos (o con Google) → ver [`docs/sistema-liga-manager.md`](docs/sistema-liga-manager.md) |
+| 🟡 | **Asistente de primeros pasos**: liga, primer torneo y categoría listos; faltan alta rápida de equipos, invitar al equipo de trabajo, difusión con QR y la lista de verificación del panel |
+| ✅ | Color de la página pública y **portal con diseño App / Clásico** (toggle) |
 | ⬜ | **Tutoriales guiados** con Driver.js en cada módulo |
 | ⬜ | Permisos para noticias, galerías, patrocinadores, transferencias y campeones |
 | ⬜ | Bloqueo en el servidor cuando la suscripción vence |
