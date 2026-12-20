@@ -16,8 +16,15 @@ export default function PublicLayout({ tenant = null, patrocinadores = [], child
 
     return (
         <div className="min-h-screen bg-slate-50 flex flex-col text-slate-800">
+            <a
+                href="#contenido-publico"
+                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[10000] focus:rounded-xl focus:bg-indigo-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+            >
+                Saltar al contenido
+            </a>
+
             {/* NAVBAR PÚBLICO */}
-            <header className="bg-slate-900 text-white sticky top-0 z-40 border-b border-slate-800 shadow-sm">
+            <header className="bg-slate-900/95 backdrop-blur supports-[backdrop-filter]:bg-slate-900/85 text-white sticky top-0 z-40 border-b border-slate-800 shadow-sm">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
                     <Link
                         href={tenant ? route('public.ligas.show', tenant.slug) : '/'}
@@ -81,13 +88,13 @@ export default function PublicLayout({ tenant = null, patrocinadores = [], child
             </header>
 
             {/* CONTENIDO PRINCIPAL */}
-            <main className="flex-1">{children}</main>
+            <main id="contenido-publico" tabIndex={-1} className="flex-1 focus:outline-none">{children}</main>
 
             {/* FRANJA DE PATROCINADORES OFICIALES */}
             {patrocinadores.length > 0 && (
-                <section className="bg-white border-t border-slate-200 mt-16 py-10">
+                <section aria-labelledby="titulo-patrocinadores" className="bg-white border-t border-slate-200 mt-16 py-10">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                        <p className="text-center text-xs font-extrabold uppercase tracking-[0.2em] text-slate-400 mb-6">
+                        <p id="titulo-patrocinadores" className="text-center text-xs font-extrabold uppercase tracking-[0.2em] text-slate-500 mb-6">
                             Patrocinadores y Auspiciantes Oficiales
                         </p>
                         <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-10">
@@ -111,6 +118,7 @@ export default function PublicLayout({ tenant = null, patrocinadores = [], child
                                         href={sponsor.sitio_web}
                                         target="_blank"
                                         rel="noopener noreferrer"
+                                        aria-label={`${sponsor.nombre} (se abre en una pestaña nueva)`}
                                         className="p-2 rounded-xl hover:bg-slate-50 transition"
                                     >
                                         {contenido}
@@ -134,20 +142,24 @@ export default function PublicLayout({ tenant = null, patrocinadores = [], child
                             {tenant ? tenant.nombre : 'Liga Manager'}
                         </p>
                         <p className="mt-0.5">Portal Oficial de Resultados, Estadísticas y Posiciones</p>
+                        <p className="mt-1 text-slate-500">© {new Date().getFullYear()} · Con tecnología Liga Manager</p>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-center gap-4">
+                    <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+                        <Link href={route('public.ligas.index')} className="font-semibold text-slate-300 hover:text-white transition">
+                            Todas las ligas
+                        </Link>
                         {tenant?.telefono && (
-                            <span className="inline-flex items-center gap-1">
+                            <a href={`tel:${tenant.telefono}`} className="inline-flex items-center gap-1 hover:text-white transition">
                                 <PhoneOutlinedIcon sx={{ fontSize: 15 }} />
                                 {tenant.telefono}
-                            </span>
+                            </a>
                         )}
                         {tenant?.email && (
-                            <span className="inline-flex items-center gap-1">
+                            <a href={`mailto:${tenant.email}`} className="inline-flex items-center gap-1 hover:text-white transition">
                                 <EmailOutlinedIcon sx={{ fontSize: 15 }} />
                                 {tenant.email}
-                            </span>
+                            </a>
                         )}
                     </div>
                 </div>
