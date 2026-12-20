@@ -12,6 +12,18 @@ const PROVINCIAS_ECUADOR = [
     'Los Ríos',
 ];
 
+function Campo({ label, error, className = '', children }) {
+    return (
+        <div className={`space-y-1.5 ${className}`}>
+            <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                {label}
+            </label>
+            {children}
+            {error && <p className="text-xs text-red-600">{error}</p>}
+        </div>
+    );
+}
+
 export default function OnboardingIndex({ tenant, rutas }) {
     const { auth } = usePage().props;
     const estado = tenant?.onboarding_estado || {
@@ -21,6 +33,27 @@ export default function OnboardingIndex({ tenant, rutas }) {
     };
 
     const [step, setStep] = useState(1);
+    const torneoCreado = Boolean(estado.torneo_creado && estado.categoria_creada);
+
+    const hoy = new Date().toISOString().slice(0, 10);
+    const tcForm = useForm({
+        nombre: '',
+        anio: new Date().getFullYear(),
+        tipo_competicion: 'LIGA',
+        fecha_inicio: hoy,
+        fecha_fin: '',
+        categoria_nombre: '',
+        categoria_edad_min: '',
+        categoria_edad_max: '',
+    });
+
+    const guardarTorneoCategoria = (e) => {
+        e.preventDefault();
+        tcForm.post(route('tenant.onboarding.torneo-categoria'), {
+            preserveScroll: true,
+            onSuccess: () => setStep(4),
+        });
+    };
 
     const ligaForm = useForm({
         nombre: tenant?.nombre || '',
@@ -73,7 +106,7 @@ export default function OnboardingIndex({ tenant, rutas }) {
                         </p>
                     </div>
                     <span className="inline-flex items-center self-start sm:self-auto rounded-full bg-white/15 border border-white/25 px-3.5 py-1.5 text-xs font-semibold">
-                        Paso {step} de 3
+                        Paso {step} de 5
                     </span>
                 </div>
 
@@ -278,50 +311,197 @@ export default function OnboardingIndex({ tenant, rutas }) {
                     </form>
                 )}
 
-                {/* PASO 3: Accesos base y cierre */}
+                {/* PASO 3: Primer torneo y primera categoría */}
                 {step === 3 && (
-                    <div className="rounded-2xl bg-white p-6 sm:p-9 shadow-sm space-y-6">
+                    <form
+                        onSubmit={guardarTorneoCategoria}
+                        className="rounded-2xl bg-white p-6 sm:p-9 shadow-sm space-y-6"
+                    >
                         <div>
                             <h2 className="text-xl font-extrabold text-slate-900">
-                                Siguiente paso: categorías, torneos y equipos
+                                Crea tu primer torneo y categoría
                             </h2>
                             <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                                Puedes abrir un módulo ahora o finalizar el onboarding para ir directo a tu panel.
+                                Así tu liga arranca con datos. Podrás editarlos o agregar más después.
                             </p>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                            <Link
-                                href={rutas.categorias}
-                                className="rounded-xl border border-slate-200 p-4 hover:border-sky-300 hover:bg-sky-50/40 transition"
-                            >
-                                <p className="font-bold text-slate-900">Categorías</p>
-                                <p className="text-slate-500 mt-1">Define divisiones y edades.</p>
-                            </Link>
-                            <Link
-                                href={rutas.torneos}
-                                className="rounded-xl border border-slate-200 p-4 hover:border-sky-300 hover:bg-sky-50/40 transition"
-                            >
-                                <p className="font-bold text-slate-900">Torneos</p>
-                                <p className="text-slate-500 mt-1">
-                                    Estado: {estado.torneo_creado ? 'Listo' : 'Pendiente'}.
-                                </p>
-                            </Link>
-                            <Link
-                                href={rutas.equipos}
-                                className="rounded-xl border border-slate-200 p-4 hover:border-sky-300 hover:bg-sky-50/40 transition"
-                            >
-                                <p className="font-bold text-slate-900">Equipos</p>
-                                <p className="text-slate-500 mt-1">
-                                    Estado: {estado.equipos_creados ? 'Listo' : 'Pendiente'}.
-                                </p>
-                            </Link>
-                        </div>
+                        {torneoCreado ? (
+                            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-xs font-semibold text-emerald-800">
+                                ✓ Ya registraste tu torneo y tu categoría. Puedes continuar.
+                            </div>
+                        ) : (
+                            <>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <Campo label="Nombre del torneo *" error={tcForm.errors.nombre} className="sm:col-span-2">
+                                        <input
+                                            type="text"
+                                            value={tcForm.data.nombre}
+                                            onChange={(e) => tcForm.setData('nombre', e.target.value)}
+                                            placeholder="Ej: Clausura 2026"
+                                            className="w-full rounded-xl border-slate-300 text-sm"
+                                            required
+                                        />
+                                    </Campo>
+                                    <Campo label="Año *" error={tcForm.errors.anio}>
+                                        <input
+                                            type="number"
+                                            value={tcForm.data.anio}
+                                            onChange={(e) => tcForm.setData('anio', e.target.value)}
+                                            className="w-full rounded-xl border-slate-300 text-sm"
+                                            required
+                                        />
+                                    </Campo>
+                                    <Campo label="Formato *" error={tcForm.errors.tipo_competicion}>
+                                        <select
+                                            value={tcForm.data.tipo_competicion}
+                                            onChange={(e) => tcForm.setData('tipo_competicion', e.target.value)}
+                                            className="w-full rounded-xl border-slate-300 text-sm"
+                                        >
+                                            <option value="LIGA">Liga (todos contra todos)</option>
+                                            <option value="ELIMINACION_DIRECTA">Eliminación directa</option>
+                                        </select>
+                                    </Campo>
+                                    <Campo label="Fecha de inicio *" error={tcForm.errors.fecha_inicio}>
+                                        <input
+                                            type="date"
+                                            value={tcForm.data.fecha_inicio}
+                                            onChange={(e) => tcForm.setData('fecha_inicio', e.target.value)}
+                                            className="w-full rounded-xl border-slate-300 text-sm"
+                                            required
+                                        />
+                                    </Campo>
+                                    <Campo label="Fecha de fin · Opcional" error={tcForm.errors.fecha_fin}>
+                                        <input
+                                            type="date"
+                                            value={tcForm.data.fecha_fin}
+                                            onChange={(e) => tcForm.setData('fecha_fin', e.target.value)}
+                                            className="w-full rounded-xl border-slate-300 text-sm"
+                                        />
+                                    </Campo>
+                                </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+                                <div className="border-t border-slate-100 pt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <Campo label="Nombre de la categoría *" error={tcForm.errors.categoria_nombre} className="sm:col-span-2">
+                                        <input
+                                            type="text"
+                                            value={tcForm.data.categoria_nombre}
+                                            onChange={(e) => tcForm.setData('categoria_nombre', e.target.value)}
+                                            placeholder="Ej: Primera A - Masculina"
+                                            className="w-full rounded-xl border-slate-300 text-sm"
+                                            required
+                                        />
+                                    </Campo>
+                                    <Campo label="Edad mínima · Opcional" error={tcForm.errors.categoria_edad_min}>
+                                        <input
+                                            type="number"
+                                            value={tcForm.data.categoria_edad_min}
+                                            onChange={(e) => tcForm.setData('categoria_edad_min', e.target.value)}
+                                            className="w-full rounded-xl border-slate-300 text-sm"
+                                        />
+                                    </Campo>
+                                    <Campo label="Edad máxima · Opcional" error={tcForm.errors.categoria_edad_max}>
+                                        <input
+                                            type="number"
+                                            value={tcForm.data.categoria_edad_max}
+                                            onChange={(e) => tcForm.setData('categoria_edad_max', e.target.value)}
+                                            className="w-full rounded-xl border-slate-300 text-sm"
+                                        />
+                                    </Campo>
+                                </div>
+                            </>
+                        )}
+
+                        <div className="flex items-center justify-between pt-4 border-t border-slate-100">
                             <button
                                 type="button"
                                 onClick={() => setStep(2)}
+                                className="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                            >
+                                ← Regresar
+                            </button>
+                            <div className="flex gap-2">
+                                {!torneoCreado && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setStep(4)}
+                                        className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                                    >
+                                        Omitir
+                                    </button>
+                                )}
+                                {torneoCreado ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => setStep(4)}
+                                        className="rounded-xl bg-sky-500 px-5 py-2 text-xs font-bold text-white hover:bg-sky-600 cursor-pointer"
+                                    >
+                                        Continuar
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="submit"
+                                        disabled={tcForm.processing}
+                                        className="rounded-xl bg-sky-500 px-5 py-2 text-xs font-bold text-white hover:bg-sky-600 disabled:opacity-50 cursor-pointer"
+                                    >
+                                        {tcForm.processing ? 'Guardando...' : 'Guardar y continuar'}
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </form>
+                )}
+
+                {/* PASO 4: Equipos */}
+                {step === 4 && (
+                    <div className="rounded-2xl bg-white p-6 sm:p-9 shadow-sm space-y-6">
+                        <div>
+                            <h2 className="text-xl font-extrabold text-slate-900">Equipos</h2>
+                            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                                Registra tus equipos ahora o hazlo después desde el panel.
+                            </p>
+                        </div>
+                        <Link
+                            href={rutas.equipos}
+                            className="block rounded-xl border border-slate-200 p-4 text-xs hover:border-sky-300 hover:bg-sky-50/40 transition"
+                        >
+                            <p className="font-bold text-slate-900">Ir a Equipos</p>
+                            <p className="text-slate-500 mt-1">
+                                Estado: {estado.equipos_creados ? 'Listo' : 'Pendiente'}.
+                            </p>
+                        </Link>
+                        <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+                            <button
+                                type="button"
+                                onClick={() => setStep(3)}
+                                className="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                            >
+                                ← Regresar
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setStep(5)}
+                                className="rounded-xl bg-sky-500 px-5 py-2 text-xs font-bold text-white hover:bg-sky-600 cursor-pointer"
+                            >
+                                Continuar
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {/* PASO 5: Cierre */}
+                {step === 5 && (
+                    <div className="rounded-2xl bg-white p-6 sm:p-9 shadow-sm space-y-6">
+                        <div>
+                            <h2 className="text-xl font-extrabold text-slate-900">¡Todo listo!</h2>
+                            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                                Finaliza el onboarding para ir directo a tu panel.
+                            </p>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+                            <button
+                                type="button"
+                                onClick={() => setStep(4)}
                                 className="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
                             >
                                 ← Regresar

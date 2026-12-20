@@ -183,6 +183,9 @@ Route::middleware(['auth', 'role:Administrador Liga|Editor|Operador'])
             ->name('onboarding.index');
         Route::post('/onboarding/completar', [OnboardingController::class, 'completar'])
             ->name('onboarding.completar');
+        Route::post('/onboarding/torneo-categoria', [OnboardingController::class, 'guardarTorneoCategoria'])
+            ->middleware(['permission:torneos.editar', 'permission:categorias.editar'])
+            ->name('onboarding.torneo-categoria');
 
         // USUARIOS: solo el administrador de la liga
         Route::middleware('role:Administrador Liga')->group(function () {
