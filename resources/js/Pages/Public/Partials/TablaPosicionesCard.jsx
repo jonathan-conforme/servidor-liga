@@ -12,11 +12,12 @@ export default function TablaPosicionesCard({ titulo, filas = [], esGrupos = fal
             )}
 
             <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-sm">
+                <table className="w-full text-left border-collapse text-sm tabular-nums">
+                    <caption className="sr-only">{titulo || 'Tabla de posiciones'}</caption>
                     <thead>
                         <tr className="bg-slate-900 text-slate-300 text-xs uppercase tracking-wider">
-                            <th className="py-3 px-3 text-center w-11">#</th>
-                            <th className="py-3 px-3">Equipo</th>
+                            <th scope="col" className="py-3 px-3 text-center w-11 min-w-[2.75rem] sticky left-0 bg-slate-900 z-10">#</th>
+                            <th scope="col" className="py-3 px-3 sticky left-11 bg-slate-900 z-10">Equipo</th>
                             <th className="py-3 px-2 text-center">PJ</th>
                             <th className="py-3 px-2 text-center">PG</th>
                             <th className="py-3 px-2 text-center">PE</th>
@@ -41,7 +42,7 @@ export default function TablaPosicionesCard({ titulo, filas = [], esGrupos = fal
                                             : 'hover:bg-slate-50'
                                     }
                                 >
-                                    <td className="py-2.5 px-3 text-center font-bold text-slate-600">
+                                    <td className={`py-2.5 px-3 text-center font-bold text-slate-600 sticky left-0 z-10 w-11 min-w-[2.75rem] ${clasifica ? 'bg-emerald-50' : 'bg-white'}`}>
                                         <span
                                             className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs ${
                                                 clasifica
@@ -54,8 +55,8 @@ export default function TablaPosicionesCard({ titulo, filas = [], esGrupos = fal
                                             {pos}
                                         </span>
                                     </td>
-                                    <td className="py-2.5 px-3 font-semibold text-slate-900">
-                                        <div className="flex items-center gap-2.5">
+                                    <td className={`py-2.5 px-3 font-semibold text-slate-900 sticky left-11 z-10 ${clasifica ? 'bg-emerald-50' : 'bg-white'}`}>
+                                        <div className="flex items-center gap-2.5 min-w-[9rem]">
                                             <EscudoEquipo equipo={row} />
                                             <span className="truncate">{row.nombre}</span>
                                         </div>

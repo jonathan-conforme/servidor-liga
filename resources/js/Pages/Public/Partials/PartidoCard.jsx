@@ -14,11 +14,21 @@ export default function PartidoCard({ partido, onVerDetalle, onCompartir }) {
 
     return (
         <div
+            role="button"
+            tabIndex={0}
+            aria-label={`${partido.equipo_local?.nombre ?? 'Local'} contra ${partido.equipo_visitante?.nombre ?? 'Visitante'}: ver detalle del partido`}
             onClick={() => onVerDetalle?.(partido)}
-            className={`p-4 rounded-xl border transition cursor-pointer flex flex-col gap-2.5 ${
+            onKeyDown={(e) => {
+                // Solo si el foco está en la tarjeta, no en el botón "Compartir" interno
+                if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    onVerDetalle?.(partido);
+                }
+            }}
+            className={`p-4 rounded-2xl border transition cursor-pointer flex flex-col gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
                 enVivo
-                    ? 'border-emerald-400 bg-emerald-50/30 shadow-sm hover:border-emerald-500'
-                    : 'border-slate-200 bg-white hover:border-indigo-300 hover:shadow-sm'
+                    ? 'border-emerald-400 bg-emerald-50/40 shadow-sm ring-1 ring-emerald-400/30 hover:border-emerald-500'
+                    : 'border-slate-200 bg-white hover:-translate-y-px hover:border-indigo-300 hover:shadow-md'
             }`}
         >
             <div className="flex items-center justify-between text-[11px] text-slate-500 gap-2">
@@ -49,7 +59,11 @@ export default function PartidoCard({ partido, onVerDetalle, onCompartir }) {
                     <EscudoEquipo equipo={partido.equipo_local} size="w-7 h-7" />
                 </div>
 
-                <div className="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-black text-sm tracking-wider min-w-[74px] text-center">
+                <div
+                    className={`px-3 py-1.5 rounded-xl text-white font-black text-sm tracking-wider min-w-[74px] text-center tabular-nums ${
+                        enVivo ? 'bg-emerald-600' : 'bg-slate-900'
+                    }`}
+                >
                     {finalizado || enVivo
                         ? `${partido.goles_local ?? 0} - ${partido.goles_visitante ?? 0}`
                         : 'VS'}
@@ -89,7 +103,7 @@ export default function PartidoCard({ partido, onVerDetalle, onCompartir }) {
                                 onCompartir(partido);
                             }}
                             title="Compartir imagen del partido"
-                            className="inline-flex items-center gap-1 text-slate-500 hover:text-emerald-600 font-semibold transition"
+                            className="inline-flex items-center gap-1 rounded-md text-slate-500 hover:text-emerald-600 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                         >
                             <ShareIcon sx={{ fontSize: 14 }} />
                             <span>Compartir</span>

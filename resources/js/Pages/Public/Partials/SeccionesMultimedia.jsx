@@ -35,8 +35,16 @@ export function ResumenMultimedia({
                         {noticias.slice(0, 3).map((noticia) => (
                             <article
                                 key={noticia.id}
+                                role="button"
+                                tabIndex={0}
                                 onClick={() => onAbrirNoticia(noticia)}
-                                className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md hover:border-indigo-300 transition cursor-pointer flex flex-col"
+                                onKeyDown={(e) => {
+                                    if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                                        e.preventDefault();
+                                        onAbrirNoticia(noticia);
+                                    }
+                                }}
+                                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md hover:border-indigo-300 transition cursor-pointer flex flex-col"
                             >
                                 {noticia.imagen && (
                                     <img src={`/storage/${noticia.imagen}`} alt={noticia.titulo} className="w-full h-44 object-cover" />
@@ -153,8 +161,16 @@ export function TabNoticias({ noticias = [], onAbrirNoticia, onCompartirNoticia 
             {noticias.map((noticia) => (
                 <article
                     key={noticia.id}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => onAbrirNoticia(noticia)}
-                    className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md hover:border-indigo-300 transition cursor-pointer flex flex-col"
+                    onKeyDown={(e) => {
+                        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                            e.preventDefault();
+                            onAbrirNoticia(noticia);
+                        }
+                    }}
+                    className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md hover:border-indigo-300 transition cursor-pointer flex flex-col"
                 >
                     {noticia.imagen ? (
                         <img src={`/storage/${noticia.imagen}`} alt={noticia.titulo} className="w-full h-48 object-cover" />
@@ -211,8 +227,17 @@ export function TabGalerias({ galerias = [] }) {
                     return (
                         <div
                             key={galeria.id}
+                            role="button"
+                            tabIndex={0}
+                            aria-label={`Abrir galería ${galeria.titulo ?? ''}`}
                             onClick={() => setGaleriaActiva(galeria)}
-                            className="group bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md hover:border-indigo-300 transition cursor-pointer"
+                            onKeyDown={(e) => {
+                                if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                                    e.preventDefault();
+                                    setGaleriaActiva(galeria);
+                                }
+                            }}
+                            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 group bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md hover:border-indigo-300 transition cursor-pointer"
                         >
                             <div className="relative h-52 bg-slate-900 overflow-hidden">
                                 {portada ? (

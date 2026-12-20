@@ -78,3 +78,27 @@ Modificados: `app.jsx`, `app.css`, `app.blade.php`, `TenantLayout.jsx`, `Dashboa
 
 - No había `node_modules` ni acceso a npm, así que **no se ejecutó `vite build` ni se vio la interfaz en el navegador**. Los 24 archivos JS/JSX tocados pasan una comprobación de sintaxis con esbuild; falta la prueba visual.
 - Antes de desplegar: `npm install && npm run build` y revisar Dashboard, Equipos, un modal y un aviso flash.
+
+## 8. Portal público (`/ligas` y `/ligas/{slug}`)
+
+El portal ya tenía una base sólida (hero oscuro, pestañas, tarjetas, tiempo real con Echo). Se mejoró sin tocar la lógica de datos ni el tiempo real.
+
+**Problemas encontrados**
+- Las tarjetas de partido, noticias y galerías eran `div` clicables: no se podían usar con teclado.
+- Las pestañas eran botones sueltos, sin roles ARIA ni navegación con flechas, y la pestaña activa no quedaba en la URL (no se podía compartir `…/ligas/mi-liga#posiciones`).
+- Al cambiar de torneo o categoría el contenido no daba ninguna señal de carga.
+- En el celular, la tabla de posiciones perdía el nombre del equipo al desplazarse en horizontal.
+- Estados vacíos de una sola línea gris; el directorio de ligas no tenía búsqueda.
+- Sin enlace de salto, teléfonos y correos del pie no eran enlaces, texto `slate-400` con poco contraste sobre blanco.
+
+**Cambios**
+- `LigaPortal.jsx`: pestañas con `role="tablist/tab/tabpanel"`, flechas/Inicio/Fin, pestaña guardada en el hash de la URL, panel con `aria-busy` y atenuado mientras carga (solo en navegaciones reales, no en las recargas automáticas del marcador en vivo), aviso `sr-only` de partidos en juego, estados vacíos con `EmptyState`, tabla de goleadores con medallas top 3, `caption` y scroll horizontal.
+- `TablaPosicionesCard.jsx`: columnas `#` y Equipo fijas al desplazar, `scope="col"`, `caption`, números tabulares.
+- `PartidoCard.jsx`: operable con teclado (Enter/Espacio), foco visible, estado "en vivo" con marcador verde, ligera elevación al pasar el cursor.
+- `SeccionesMultimedia.jsx`: tarjetas de noticias y galerías operables con teclado y foco visible.
+- `LigasIndex.jsx`: cabecera igual al portal, **buscador** por nombre o ciudad (sin acentos), contador, lista semántica, estados vacío y sin resultados.
+- `PublicLayout.jsx`: enlace de salto, cabecera con desenfoque, enlaces `tel:`/`mailto:`, enlace "Todas las ligas" y año en el pie, patrocinadores con etiqueta accesible.
+
+**Pendiente en el portal**
+- `ModalActaPublica`, `ModalCompartirFlyer` y `PlayoffBracketPublico` no se revisaron a fondo.
+- Probar con datos reales: pestañas, cambio de torneo, marcador en vivo y búsqueda del directorio.

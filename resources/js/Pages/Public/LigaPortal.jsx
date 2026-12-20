@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Head, router } from '@inertiajs/react';
 import PublicLayout from '@/Layouts/PublicLayout';
+import EmptyState from '@/Components/EmptyState';
 import { TextField, MenuItem, Chip } from '@mui/material';
 import NotificacionesLigaBanner from '../../NotificacionesLigaBanner';
 import {
@@ -43,6 +44,16 @@ const PROPS_EN_VIVO = [
     'goleadores',
 ];
 
+const TABS_VALIDOS = ['resumen', 'posiciones', 'fixture', 'playoffs', 'goleadores', 'noticias', 'galeria', 'fichajes', 'campeones'];
+
+const tabInicial = () => {
+    if (typeof window === 'undefined') return 'resumen';
+    const desdeHash = window.location.hash.replace('#', '');
+    return TABS_VALIDOS.includes(desdeHash) ? desdeHash : 'resumen';
+};
+
+const MEDALLAS = ['bg-amber-100 text-amber-700', 'bg-slate-200 text-slate-700', 'bg-orange-100 text-orange-700'];
+
 const obtenerPesoPodio = (posicion = '') => {
     const pos = posicion.toLowerCase();
     if (pos.includes('vice') || pos.includes('sub') || pos.includes('2')) return 2;
@@ -71,11 +82,36 @@ export default function LigaPortal({
     patrocinadores = [],
 }) {
     const [diseno, setDiseno] = useDisenoPortal();
-    const [tab, setTab] = useState('resumen');
+    const [tab, setTab] = useState(tabInicial);
+    const [cargando, setCargando] = useState(false);
+    const botonesTab = useRef({});
     const [partidoActa, setPartidoActa] = useState(null);
     const [noticiaDetalle, setNoticiaDetalle] = useState(null);
     const [alertaEnVivo, setAlertaEnVivo] = useState(null);
     const [flyerCompartir, setFlyerCompartir] = useState({ open: false, tipo: null, datos: null });
+
+    // Cambia de pestaña y la deja en la URL (#posiciones) para poder compartir el enlace
+    const cambiarTab = (id) => {
+        setTab(id);
+        if (typeof window !== 'undefined') {
+            window.history.replaceState(window.history.state, '', `#${id}`);
+        }
+    };
+
+    // Atenúa el contenido solo en navegaciones reales (torneo/categoría),
+    // no en las recargas parciales automáticas del marcador en vivo.
+    useEffect(() => {
+        const quitarInicio = router.on('start', (evento) => {
+            const parcial = (evento.detail.visit.only ?? []).length > 0;
+            if (!parcial) setCargando(true);
+        });
+        const quitarFin = router.on('finish', () => setCargando(false));
+
+        return () => {
+            quitarInicio();
+            quitarFin();
+        };
+    }, []);
 
     const abrirCompartir = (tipo, datos) => {
         setFlyerCompartir({ open: true, tipo, datos });
@@ -179,6 +215,24 @@ export default function LigaPortal({
 
     const colorLiga = tenant?.color_principal || '#4f46e5';
 
+    const tabActivo = tabs.some((t) => t.id === tab) ? tab : 'resumen';
+
+    const alTeclearTab = (e, indice) => {
+        const total = tabs.length;
+        let destino = null;
+
+        if (e.key === 'ArrowRight') destino = (indice + 1) % total;
+        if (e.key === 'ArrowLeft') destino = (indice - 1 + total) % total;
+        if (e.key === 'Home') destino = 0;
+        if (e.key === 'End') destino = total - 1;
+
+        if (destino !== null) {
+            e.preventDefault();
+            cambiarTab(tabs[destino].id);
+            botonesTab.current[tabs[destino].id]?.focus();
+        }
+    };
+
     return (
         <PublicLayout tenant={tenant} patrocinadores={patrocinadores} tema={diseno === 'app' ? 'oscuro' : 'claro'}>
             <Head title={`${tenant.nombre} - Resultados en Vivo y Posiciones`} />
@@ -277,35 +331,61 @@ export default function LigaPortal({
                     )}
                 </div>
 
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-1 overflow-x-auto">
-                    {tabs.map((item) => (
-                        <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => setTab(item.id)}
-                            className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 whitespace-nowrap transition ${
-                                tab === item.id
-                                    ? 'border-amber-400 text-white bg-white/5'
-                                    : 'border-transparent text-slate-400 hover:text-slate-200'
-                            }`}
-                        >
-                            {item.icon}
-                            <span>{item.label}</span>
-                        </button>
-                    ))}
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div
+                        role="tablist"
+                        aria-label="Secciones del portal de la liga"
+                        className="flex gap-1 overflow-x-auto snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    >
+                        {tabs.map((item, indice) => {
+                            const activo = tabActivo === item.id;
+
+                            return (
+                                <button
+                                    key={item.id}
+                                    ref={(el) => { botonesTab.current[item.id] = el; }}
+                                    id={`tab-${item.id}`}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activo}
+                                    aria-controls="panel-portal"
+                                    tabIndex={activo ? 0 : -1}
+                                    onClick={() => cambiarTab(item.id)}
+                                    onKeyDown={(e) => alTeclearTab(e, indice)}
+                                    className={`snap-start inline-flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-300 ${
+                                        activo
+                                            ? 'border-amber-400 text-white bg-white/5'
+                                            : 'border-transparent text-slate-300 hover:text-white hover:bg-white/5'
+                                    }`}
+                                >
+                                    {item.icon}
+                                    <span>{item.label}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
                 </div>
             </section>
 
             {/* CONTENIDO */}
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+            <div
+                id="panel-portal"
+                role="tabpanel"
+                aria-labelledby={`tab-${tabActivo}`}
+                aria-busy={cargando}
+                className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 transition-opacity duration-200 ${cargando ? 'opacity-60 pointer-events-none' : ''}`}
+            >
                 {partidosEnVivo.length > 0 && (
                     <div className="space-y-3">
                         <div className="flex items-center gap-2">
-                            <span className="relative flex h-3 w-3">
+                            <span className="relative flex h-3 w-3" aria-hidden="true">
                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
                                 <span className="relative inline-flex rounded-full h-3 w-3 bg-red-600" />
                             </span>
                             <h2 className="text-lg font-black text-slate-900 uppercase tracking-tight">En Vivo Ahora</h2>
+                            <span className="sr-only" role="status">
+                                {partidosEnVivo.length} {partidosEnVivo.length === 1 ? 'partido' : 'partidos'} en juego
+                            </span>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {partidosEnVivo.map((p) => (
@@ -357,11 +437,15 @@ export default function LigaPortal({
                         );
                     })()}
 
-                {tab === 'resumen' && (
+                {tabActivo === 'resumen' && (
                     <div className="space-y-10">
                         {!torneoSeleccionado ? (
-                            <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500">
-                                Esta liga aún no tiene campeonatos públicos disponibles.
+                            <div className="bg-white rounded-2xl border border-slate-200">
+                                <EmptyState
+                                    icon={<EmojiEventsIcon />}
+                                    title="Aún no hay campeonatos públicos"
+                                    description="Cuando la liga publique un campeonato, verás aquí sus partidos, posiciones y noticias."
+                                />
                             </div>
                         ) : (
                             <>
@@ -446,7 +530,7 @@ export default function LigaPortal({
                             noticias={noticias}
                             transferencias={transferencias}
                             campeones={campeonesDelTorneo}
-                            onCambiarTab={setTab}
+                            onCambiarTab={cambiarTab}
                             onAbrirNoticia={setNoticiaDetalle}
                             onCompartirNoticia={(noticia) => abrirCompartir('noticia', noticia)}
                             onCompartirCampeon={(campeon) => abrirCompartir('campeon', campeon)}
@@ -454,7 +538,7 @@ export default function LigaPortal({
                     </div>
                 )}
 
-                {tab === 'posiciones' && (
+                {tabActivo === 'posiciones' && (
                     <div className="space-y-4">
                         <div className={clasificacion.es_grupos && bloques.length > 1 ? 'grid grid-cols-1 xl:grid-cols-2 gap-6' : 'space-y-6'}>
                             {bloques.map((b) => (
@@ -494,11 +578,15 @@ export default function LigaPortal({
                     </div>
                 )}
 
-                {tab === 'fixture' && (
+                {tabActivo === 'fixture' && (
                     <div className="space-y-6">
                         {jornadas.length === 0 ? (
-                            <div className="bg-white p-10 rounded-2xl border border-slate-200 text-center text-sm text-slate-400">
-                                El calendario de partidos aún no ha sido publicado.
+                            <div className="bg-white rounded-2xl border border-slate-200">
+                                <EmptyState
+                                    icon={<CalendarMonthIcon />}
+                                    title="Calendario no publicado"
+                                    description="El fixture de partidos aún no está disponible. Vuelve pronto."
+                                />
                             </div>
                         ) : (
                             jornadas.map((j) => (
@@ -533,7 +621,7 @@ export default function LigaPortal({
                     </div>
                 )}
 
-                {tab === 'playoffs' && (
+                {tabActivo === 'playoffs' && (
                     <div className="space-y-6">
                         <PlayoffBracketPublico jornadas={jornadas} onVerDetalle={setPartidoActa} />
                         {jornadasPlayoff.map((j) => (
@@ -554,7 +642,7 @@ export default function LigaPortal({
                     </div>
                 )}
 
-                {tab === 'goleadores' && (
+                {tabActivo === 'goleadores' && (
                     <div className="space-y-3">
                         {goleadores.length > 0 && (
                             <div className="flex justify-end">
@@ -570,45 +658,62 @@ export default function LigaPortal({
                         )}
                         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                             {goleadores.length === 0 ? (
-                                <p className="text-slate-400 text-center py-10 text-sm">Aún no hay goles registrados en este campeonato.</p>
+                                <EmptyState
+                                    icon={<MilitaryTechIcon />}
+                                    title="Aún no hay goles registrados"
+                                    description="La tabla de goleadores se llenará a medida que avance el campeonato."
+                                />
                             ) : (
-                                <table className="w-full text-left border-collapse text-sm">
-                                    <thead>
-                                        <tr className="bg-slate-900 text-slate-300 text-xs uppercase">
-                                            <th className="py-3.5 px-4 text-center w-12">#</th>
-                                            <th className="py-3.5 px-4">Jugador</th>
-                                            <th className="py-3.5 px-4">Equipo</th>
-                                            <th className="py-3.5 px-4 text-center font-black text-amber-400">Goles</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-100">
-                                        {goleadores.map((g, i) => (
-                                            <tr key={g.jugador_id ?? i} className="hover:bg-slate-50">
-                                                <td className="py-3 px-4 text-center font-bold text-slate-500">{i + 1}</td>
-                                                <td className="py-3 px-4 font-semibold text-slate-900">
-                                                    {g.jugador_nombre || `${g.nombres ?? ''} ${g.apellidos ?? ''}`.trim()}
-                                                </td>
-                                                <td className="py-3 px-4 text-slate-600">{g.equipo_nombre || g.equipo}</td>
-                                                <td className="py-3 px-4 text-center font-black text-slate-900 text-base">{g.goles ?? g.total_goles}</td>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-left border-collapse text-sm tabular-nums">
+                                        <caption className="sr-only">Tabla de goleadores del campeonato</caption>
+                                        <thead>
+                                            <tr className="bg-slate-900 text-slate-300 text-xs uppercase tracking-wider">
+                                                <th scope="col" className="py-3.5 px-4 text-center w-14">#</th>
+                                                <th scope="col" className="py-3.5 px-4">Jugador</th>
+                                                <th scope="col" className="py-3.5 px-4">Equipo</th>
+                                                <th scope="col" className="py-3.5 px-4 text-center font-black text-amber-400">Goles</th>
                                             </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100">
+                                            {goleadores.map((g, i) => (
+                                                <tr key={g.jugador_id ?? i} className="transition-colors hover:bg-slate-50">
+                                                    <td className="py-3 px-4 text-center">
+                                                        <span
+                                                            className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-black ${
+                                                                MEDALLAS[i] ?? 'text-slate-500 font-bold'
+                                                            }`}
+                                                        >
+                                                            {i + 1}
+                                                        </span>
+                                                    </td>
+                                                    <td className="py-3 px-4 font-semibold text-slate-900">
+                                                        {g.jugador_nombre || `${g.nombres ?? ''} ${g.apellidos ?? ''}`.trim()}
+                                                    </td>
+                                                    <td className="py-3 px-4 text-slate-600">{g.equipo_nombre || g.equipo}</td>
+                                                    <td className="py-3 px-4 text-center font-black text-slate-900 text-base">
+                                                        {g.goles ?? g.total_goles}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
                             )}
                         </div>
                     </div>
                 )}
 
-                {tab === 'noticias' && (
+                {tabActivo === 'noticias' && (
                     <TabNoticias
                         noticias={noticias}
                         onAbrirNoticia={setNoticiaDetalle}
                         onCompartirNoticia={(noticia) => abrirCompartir('noticia', noticia)}
                     />
                 )}
-                {tab === 'galeria' && <TabGalerias galerias={galerias} />}
-                {tab === 'fichajes' && <TabFichajes transferencias={transferencias} />}
-                {tab === 'campeones' && (
+                {tabActivo === 'galeria' && <TabGalerias galerias={galerias} />}
+                {tabActivo === 'fichajes' && <TabFichajes transferencias={transferencias} />}
+                {tabActivo === 'campeones' && (
                     <TabCampeones
                         campeones={campeonesDelTorneo}
                         onCompartirCampeon={(campeon) => abrirCompartir('campeon', campeon)}
