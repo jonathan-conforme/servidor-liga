@@ -39,7 +39,7 @@ export default function ToggleDiseno({ valor, onChange, oscuro = false, color = 
                 oscuro ? 'bg-white/10' : 'bg-white/15'
             }`}
         >
-            <span className="pl-2 pr-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Diseño</span>
+            <span className="hidden pl-2 pr-1 text-[10px] sm:inline font-semibold uppercase tracking-wider text-slate-400">Diseño</span>
             {opciones.map((o) => {
                 const activo = valor === o.id;
                 return (

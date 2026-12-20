@@ -53,6 +53,7 @@ const obtenerPesoPodio = (posicion = '') => {
 
 export default function LigaPortal({
     tenant,
+    ligas = [],
     torneos = [],
     torneoSeleccionado = null,
     categorias = [],
@@ -185,6 +186,7 @@ export default function LigaPortal({
             {diseno === 'app' ? (
                 <PortalDisenoApp
                     tenant={tenant}
+                    ligas={ligas}
                     torneos={torneos}
                     torneoSeleccionado={torneoSeleccionado}
                     categorias={categorias}

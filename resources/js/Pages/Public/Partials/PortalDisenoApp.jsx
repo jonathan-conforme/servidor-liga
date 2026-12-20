@@ -1,9 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import EscudoEquipo from './EscudoEquipo';
 import PlayoffBracketPublico from './PlayoffBracketPublico';
 import ToggleDiseno from './ToggleDiseno';
 import { TabNoticias, TabGalerias, TabFichajes, TabCampeones } from './SeccionesMultimedia';
+
+const SIN_BARRA = '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
 
 /* Diseño "App": portal oscuro con tarjetas, pensado primero para celular. */
 
@@ -183,10 +185,87 @@ function PanelClaro({ children }) {
     return <div className="rounded-2xl bg-slate-50 p-3 text-slate-800 sm:p-5">{children}</div>;
 }
 
+function Circulo({ liga, activa, color }) {
+    const base = liga.color_principal || '#4f46e5';
+    const interior = liga.logo ? (
+        <img src={`/storage/${liga.logo}`} alt={liga.nombre} className="h-full w-full rounded-full bg-white object-cover" />
+    ) : (
+        <span className="flex h-full w-full items-center justify-center rounded-full text-lg font-black" style={{ backgroundColor: base, color: textoSobre(base) }}>
+            {liga.nombre?.charAt(0)}
+        </span>
+    );
+
+    const contenido = (
+        <div className="flex w-[62px] shrink-0 flex-col items-center gap-1.5">
+            <div
+                className={`h-14 w-14 rounded-full p-[3px] transition ${activa ? 'ring-2 ring-offset-2 ring-offset-black' : 'opacity-90 hover:opacity-100'}`}
+                style={activa ? { '--tw-ring-color': color } : undefined}
+            >
+                {interior}
+            </div>
+            <span className={`w-full truncate text-center text-[10px] ${activa ? 'font-bold text-white' : 'text-[#8a8a90]'}`}>{liga.nombre}</span>
+        </div>
+    );
+
+    return activa ? <div aria-current="page">{contenido}</div> : <Link href={route('public.ligas.show', liga.slug)}>{contenido}</Link>;
+}
+
+const TONOS_TARJETA = (color) => [
+    { fondo: color, texto: textoSobre(color), suave: textoSobre(color) === '#ffffff' ? 'rgba(255,255,255,.7)' : 'rgba(0,0,0,.6)', pildora: 'rgba(0,0,0,.28)', pildoraTxt: '#fff' },
+    { fondo: '#f1f1f3', texto: '#111113', suave: '#6b6b72', pildora: '#111113', pildoraTxt: '#fff' },
+    { fondo: '#f0506e', texto: '#ffffff', suave: 'rgba(255,255,255,.75)', pildora: 'rgba(0,0,0,.28)', pildoraTxt: '#fff' },
+];
+
+function TarjetaCarrusel({ p, tono, onVer }) {
+    const vivo = EN_VIVO.includes(p.estado);
+    const fin = p.estado === 'FINALIZADO';
+    const jugado = vivo || fin;
+    const f = p.fecha_partido ? new Date(p.fecha_partido) : null;
+
+    const etiqueta = vivo ? 'En vivo' : fin ? 'Finalizado' : f ? `${enCuanto(f)} · ${hora(f)}` : 'Por definir';
+
+    const Escudo = ({ equipo }) => (
+        <span className="rounded-full bg-white p-0.5 shadow-sm">
+            <EscudoEquipo equipo={equipo} size="h-8 w-8" />
+        </span>
+    );
+
+    return (
+        <button
+            type="button"
+            onClick={() => onVer?.(p)}
+            className="w-[158px] shrink-0 snap-start rounded-2xl p-3 text-left transition active:scale-[.98]"
+            style={{ backgroundColor: tono.fondo, color: tono.texto }}
+        >
+            <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ backgroundColor: tono.pildora, color: tono.pildoraTxt }}>
+                    {vivo && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-green-400" />}
+                    <span className="truncate">{etiqueta}</span>
+                </span>
+            </div>
+            <div className="mt-3 flex items-center gap-1.5">
+                <Escudo equipo={p.equipo_local} />
+                <Escudo equipo={p.equipo_visitante} />
+            </div>
+            <div className="mt-3 space-y-1 text-[12px] font-semibold leading-tight">
+                <div className="flex items-center justify-between gap-2">
+                    <span className="truncate">{p.equipo_local?.nombre}</span>
+                    <span className="tabular-nums">{jugado ? (p.goles_local ?? 0) : ''}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                    <span className="truncate">{p.equipo_visitante?.nombre}</span>
+                    <span className="tabular-nums">{jugado ? (p.goles_visitante ?? 0) : ''}</span>
+                </div>
+            </div>
+        </button>
+    );
+}
+
 /* ---------- Componente principal ---------- */
 
 export default function PortalDisenoApp({
     tenant,
+    ligas = [],
     torneos,
     torneoSeleccionado,
     categorias,
@@ -215,6 +294,12 @@ export default function PortalDisenoApp({
     const [modoPartidos, setModoPartidos] = useState(estadoInicial.modoPartidos || 'jornada');
     const [equipoFiltro, setEquipoFiltro] = useState(estadoInicial.equipoFiltro || '');
     const [modoTabla, setModoTabla] = useState(estadoInicial.modoTabla || 'todos');
+    const navRef = useRef(null);
+
+    const irATab = (id) => {
+        setTab(id);
+        requestAnimationFrame(() => navRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    };
 
     const bloques = clasificacion?.grupos || [];
     const cuposLiga = Number(clasificacion?.clasificados_liga ?? torneoSeleccionado?.clasificados_liga ?? 1);
@@ -225,8 +310,20 @@ export default function PortalDisenoApp({
     const vivos = proximosPartidos.filter((p) => EN_VIVO.includes(p.estado));
     const programados = proximosPartidos.filter((p) => p.estado === 'PROGRAMADO');
     const destacado = vivos[0] || programados[0] || null;
-    const otrosVivos = vivos.slice(1);
     const siguientes = programados.slice(destacado === programados[0] ? 1 : 0, 4);
+
+    // Carrusel: en vivo primero, luego pendientes; si no hay ninguno, los últimos resultados.
+    const carrusel = [...vivos, ...programados].length > 0 ? [...vivos, ...programados] : ultimosResultados;
+    const tituloCarrusel = vivos.length > 0 ? 'Partidos en vivo' : programados.length > 0 ? 'Próximos partidos' : 'Últimos resultados';
+
+    // La liga compartida (la del enlace) va primero y resaltada; el resto por orden alfabético.
+    const ligasOrdenadas = useMemo(() => {
+        const otras = ligas.filter((l) => l.id !== tenant.id);
+        return [tenant, ...otras];
+    }, [ligas, tenant]);
+
+    const noticiaPrincipal = noticias[0] || null;
+    const noticiasLista = noticias.slice(1, 5);
 
     const todosLosPartidos = useMemo(() => jornadas.flatMap((j) => (j.partidos || []).map((p) => ({ ...p, jornada: p.jornada || j }))), [jornadas]);
 
@@ -282,6 +379,21 @@ export default function PortalDisenoApp({
             .sort((a, b) => b.pts - a.pts || b.dg - a.dg || b.gf - a.gf);
     };
 
+    const forma = useMemo(() => {
+        const porEquipo = {};
+        todosLosPartidos
+            .filter((p) => p.estado === 'FINALIZADO')
+            .sort((a, b) => (a.fecha_partido ? new Date(a.fecha_partido) : 0) - (b.fecha_partido ? new Date(b.fecha_partido) : 0) || a.id - b.id)
+            .forEach((p) => {
+                const gl = p.goles_local ?? 0;
+                const gv = p.goles_visitante ?? 0;
+                const add = (id, r) => id && (porEquipo[id] = [...(porEquipo[id] || []), r].slice(-5));
+                add(p.equipo_local?.id ?? p.equipo_local_id, gl > gv ? 'G' : gl === gv ? 'E' : 'P');
+                add(p.equipo_visitante?.id ?? p.equipo_visitante_id, gv > gl ? 'G' : gl === gv ? 'E' : 'P');
+            });
+        return porEquipo;
+    }, [todosLosPartidos]);
+
     const tabs = [
         { id: 'detalles', label: 'Detalles' },
         { id: 'partidos', label: 'Partidos' },
@@ -314,15 +426,94 @@ export default function PortalDisenoApp({
     return (
         <div className="mx-auto w-full max-w-3xl px-4 pb-10 pt-5 sm:px-6">
             {/* Barra superior */}
-            <div className="mb-5 flex items-center justify-between">
-                <Link href={route('public.ligas.index')} className="text-xs font-semibold text-[#8a8a90] hover:text-white">
-                    ← Todas las ligas
+            <div className="mb-5 flex items-center justify-between gap-3">
+                <Link
+                    href={route('public.ligas.index')}
+                    aria-label="Ver todas las ligas"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
+                >
+                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                        <path d="M4 7h16M4 12h16M4 17h10" />
+                    </svg>
                 </Link>
+                <p className="min-w-0 flex-1 truncate text-center text-lg font-extrabold tracking-tight text-white">
+                    {tenant.nombre}
+                    <span className="ml-0.5" style={{ color }}>●</span>
+                </p>
                 <ToggleDiseno valor={diseno} onChange={onCambiarDiseno} oscuro color={color} />
             </div>
 
+            {/* Ligas registradas (la compartida va primero) */}
+            <section className="rounded-3xl bg-black p-4" aria-label="Ligas">
+                <div className="mb-3 flex items-center justify-between">
+                    <h2 className="text-[15px] font-bold text-white">Ligas</h2>
+                    <Link href={route('public.ligas.index')} className="text-xs font-semibold text-[#8a8a90] hover:text-white">
+                        Ver todas
+                    </Link>
+                </div>
+                <div className={`-mx-1 flex gap-3 overflow-x-auto px-1 py-1 ${SIN_BARRA}`}>
+                    {ligasOrdenadas.map((l) => (
+                        <Circulo key={l.id} liga={l} activa={l.id === tenant.id} color={color} />
+                    ))}
+                </div>
+            </section>
+
+            {/* Partidos en vivo / pendientes (scroll horizontal) */}
+            {carrusel.length > 0 && (
+                <section className="mt-6" aria-label={tituloCarrusel}>
+                    <Titulo accion="Ver todos" onAccion={() => irATab('partidos')}>{tituloCarrusel}</Titulo>
+                    <div className={`-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 ${SIN_BARRA}`}>
+                        {carrusel.map((p, i) => (
+                            <TarjetaCarrusel key={p.id} p={p} tono={TONOS_TARJETA(color)[i % 3]} onVer={onVerPartido} />
+                        ))}
+                    </div>
+                </section>
+            )}
+
+            {/* Noticias recientes */}
+            {noticiaPrincipal && (
+                <section className="mt-6" aria-label="Noticias">
+                    <Titulo accion="Ver todas" onAccion={() => irATab('noticias')}>Noticias recientes</Titulo>
+                    <button
+                        type="button"
+                        onClick={() => onAbrirNoticia(noticiaPrincipal)}
+                        className="relative block h-44 w-full overflow-hidden rounded-2xl text-left"
+                        style={noticiaPrincipal.imagen ? undefined : { background: `linear-gradient(135deg, ${color}, #101326)` }}
+                    >
+                        {noticiaPrincipal.imagen && <img src={`/storage/${noticiaPrincipal.imagen}`} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+                        <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                        <span className="absolute inset-x-0 bottom-0 p-4">
+                            <span className="line-clamp-2 text-base font-bold leading-snug text-white">{noticiaPrincipal.titulo}</span>
+                            <span className="mt-1 block text-[10px] text-white/70">
+                                {noticiaPrincipal.fecha_publicacion ? new Date(noticiaPrincipal.fecha_publicacion).toLocaleDateString('es-EC', { dateStyle: 'medium' }) : ''}
+                            </span>
+                        </span>
+                    </button>
+
+                    {noticiasLista.length > 0 && (
+                        <div className="mt-4 space-y-3.5">
+                            {noticiasLista.map((n) => (
+                                <button key={n.id} type="button" onClick={() => onAbrirNoticia(n)} className="flex w-full items-center gap-3 text-left">
+                                    {n.imagen ? (
+                                        <img src={`/storage/${n.imagen}`} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+                                    ) : (
+                                        <div className="h-14 w-14 shrink-0 rounded-xl" style={{ background: `linear-gradient(135deg, ${color}, #101326)` }} />
+                                    )}
+                                    <div className="min-w-0">
+                                        <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-white">{n.titulo}</p>
+                                        <p className={`mt-1 text-[10px] ${TEXTO_SUAVE}`}>
+                                            {n.fecha_publicacion ? new Date(n.fecha_publicacion).toLocaleDateString('es-EC', { dateStyle: 'medium' }) : ''}
+                                        </p>
+                                    </div>
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                </section>
+            )}
+
             {/* Cabecera del campeonato */}
-            <div className="flex items-center gap-3.5">
+            <div className="mt-9 flex items-center gap-3.5">
                 {tenant.logo ? (
                     <img src={`/storage/${tenant.logo}`} alt={tenant.nombre} className="h-14 w-14 shrink-0 rounded-2xl bg-white object-cover p-0.5" />
                 ) : (
@@ -374,7 +565,7 @@ export default function PortalDisenoApp({
             )}
 
             {/* Pestañas */}
-            <nav className="-mx-4 mt-4 flex overflow-x-auto border-b border-white/10 px-4 sm:-mx-6 sm:px-6" aria-label="Secciones">
+            <nav ref={navRef} className="-mx-4 mt-4 flex scroll-mt-4 overflow-x-auto border-b border-white/10 px-4 sm:-mx-6 sm:px-6" aria-label="Secciones">
                 {tabs.map((t) => {
                     const activo = tab === t.id;
                     return (
@@ -444,13 +635,6 @@ export default function PortalDisenoApp({
                             </div>
                         )}
 
-                        {otrosVivos.length > 0 && (
-                            <div>
-                                <Titulo>En vivo ahora</Titulo>
-                                <ListaPartidos partidos={otrosVivos} color={color} onVer={onVerPartido} onCompartir={(p) => onCompartir('partido', p)} />
-                            </div>
-                        )}
-
                         {destacado && (
                             <div>
                                 <Titulo centrado>{EN_VIVO.includes(destacado.estado) ? 'En vivo' : 'Destacado'}</Titulo>
@@ -498,45 +682,18 @@ export default function PortalDisenoApp({
 
                         {siguientes.length > 0 && (
                             <div>
-                                <Titulo accion="Ver todos" onAccion={() => setTab('partidos')}>Próximos partidos</Titulo>
+                                <Titulo accion="Ver todos" onAccion={() => irATab('partidos')}>Próximos partidos</Titulo>
                                 <ListaPartidos partidos={siguientes} color={color} onVer={onVerPartido} onCompartir={(p) => onCompartir('partido', p)} />
                             </div>
                         )}
 
                         {ultimosResultados.length > 0 && (
                             <div>
-                                <Titulo accion="Ver todos" onAccion={() => setTab('partidos')}>Últimos resultados</Titulo>
+                                <Titulo accion="Ver todos" onAccion={() => irATab('partidos')}>Últimos resultados</Titulo>
                                 <ListaPartidos partidos={ultimosResultados.slice(0, 4)} color={color} onVer={onVerPartido} onCompartir={(p) => onCompartir('partido', p)} />
                             </div>
                         )}
 
-                        {noticias.length > 0 && (
-                            <div>
-                                <Titulo centrado>Noticias</Titulo>
-                                <div className="space-y-3">
-                                    {noticias.slice(0, 3).map((n) => (
-                                        <button
-                                            key={n.id}
-                                            type="button"
-                                            onClick={() => onAbrirNoticia(n)}
-                                            className="flex w-full items-center gap-3 text-left"
-                                        >
-                                            {n.imagen ? (
-                                                <img src={`/storage/${n.imagen}`} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
-                                            ) : (
-                                                <div className="h-14 w-14 shrink-0 rounded-xl" style={{ background: `linear-gradient(135deg, ${color}, #101326)` }} />
-                                            )}
-                                            <div className="min-w-0">
-                                                <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-white">{n.titulo}</p>
-                                                <p className={`mt-1 text-[10px] ${TEXTO_SUAVE}`}>
-                                                    {n.fecha_publicacion ? new Date(n.fecha_publicacion).toLocaleDateString('es-EC', { dateStyle: 'medium' }) : ''}
-                                                </p>
-                                            </div>
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
                     </>
                 )}
 
@@ -658,7 +815,20 @@ export default function PortalDisenoApp({
                                                                 <td className="py-2.5 pr-2">
                                                                     <div className="flex min-w-0 items-center gap-2">
                                                                         <EscudoEquipo equipo={f} size="h-5 w-5" />
-                                                                        <span className="truncate font-semibold text-white">{f.nombre}</span>
+                                                                        <div className="min-w-0">
+                                                                            <span className="block truncate font-semibold text-white">{f.nombre}</span>
+                                                                            {forma[f.equipo_id]?.length > 0 && (
+                                                                                <span className="mt-0.5 flex gap-0.5" aria-label="Últimos resultados">
+                                                                                    {forma[f.equipo_id].map((r, k) => (
+                                                                                        <span
+                                                                                            key={k}
+                                                                                            title={r === 'G' ? 'Ganó' : r === 'E' ? 'Empató' : 'Perdió'}
+                                                                                            className={`h-1.5 w-3 rounded-full ${r === 'G' ? 'bg-emerald-500' : r === 'E' ? 'bg-[#6b6b72]' : 'bg-red-500'}`}
+                                                                                        />
+                                                                                    ))}
+                                                                                </span>
+                                                                            )}
+                                                                        </div>
                                                                     </div>
                                                                 </td>
                                                                 <td className="px-1.5 text-center tabular-nums">{f.pj}</td>

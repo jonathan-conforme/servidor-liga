@@ -28,16 +28,20 @@ class PortalLigaController extends Controller
         protected GoleadorService $goleadorService
     ) {}
 
-    public function directorio()
+    /** Ligas activas (compartido por el directorio y el carrusel "Ligas" del portal). */
+    private function ligasActivas()
     {
-        $ligas = Cache::remember('portal_ligas_directorio', 300, function () {
+        return Cache::remember('portal_ligas_directorio', 300, function () {
             return Tenant::where('activo', true)
                 ->orderBy('nombre')
                 ->get(['id', 'nombre', 'slug', 'logo', 'color_principal', 'provincia', 'canton', 'ciudad']);
         });
+    }
 
+    public function directorio()
+    {
         return Inertia::render('Public/LigasIndex', [
-            'ligas' => $ligas,
+            'ligas' => $this->ligasActivas(),
         ]);
     }
 
@@ -237,6 +241,6 @@ class PortalLigaController extends Controller
             ];
         });
 
-        return Inertia::render('Public/LigaPortal', $props);
+        return Inertia::render('Public/LigaPortal', $props + ['ligas' => $this->ligasActivas()]);
     }
 }
