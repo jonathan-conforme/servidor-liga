@@ -21,7 +21,7 @@ export default function Login({ status, canResetPassword }) {
     };
 
     return (
-        <AuthShell titulo="Entra a la cancha" headTitle="Iniciar sesión — Liga Manager">
+        <AuthShell titulo="Entra a la cancha" subtitulo="Retoma tu jornada donde la dejaste." headTitle="Iniciar sesión — Liga Manager">
             <Aviso>{status}</Aviso>
 
             <BotonGoogle href={route('auth.google')}>Continuar con Google</BotonGoogle>

@@ -66,9 +66,6 @@ function CabeceraCancha({ titulo }) {
 
             {/* Grano */}
             <svg className="absolute inset-0 h-full w-full opacity-30 mix-blend-overlay" aria-hidden="true">
-                <filter id="grano">
-                    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch" />
-                </filter>
                 <rect width="100%" height="100%" filter="url(#grano)" />
             </svg>
 
@@ -85,7 +82,89 @@ function CabeceraCancha({ titulo }) {
     );
 }
 
-export default function AuthShell({ titulo, headTitle, children }) {
+const PUNTOS = [
+    { t: 'Tablas, goleadores y fixture', d: 'Se actualizan solos con cada planilla.' },
+    { t: 'Panel en vivo con alertas', d: 'Tu liga y tus equipos, al instante.' },
+    { t: 'Portal público para la hinchada', d: 'Sin registro y listo para compartir.' },
+];
+
+/* Panel de bienvenida: solo en pantallas grandes (lg+). */
+function PanelCancha() {
+    return (
+        <aside
+            className="relative hidden overflow-hidden text-white lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16"
+            style={{
+                backgroundColor: '#0b7f57',
+                backgroundImage:
+                    'repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 64px, rgba(255,255,255,0) 64px 128px)',
+            }}
+        >
+            <svg
+                viewBox="0 0 800 900"
+                preserveAspectRatio="xMidYMid slice"
+                className="absolute inset-0 h-full w-full"
+                aria-hidden="true"
+            >
+                <g fill="none" stroke="rgba(255,255,255,.22)" strokeWidth="4">
+                    <circle cx="400" cy="450" r="150" />
+                    <line x1="0" y1="450" x2="800" y2="450" />
+                    <rect x="230" y="-4" width="340" height="150" />
+                    <rect x="230" y="754" width="340" height="150" />
+                    <path d="M330 146 A80 80 0 0 0 470 146" />
+                    <path d="M330 754 A80 80 0 0 1 470 754" />
+                </g>
+            </svg>
+            <div className="absolute -left-24 bottom-24 h-72 w-72 rounded-full" style={{ backgroundColor: ECUADOR.amarillo, opacity: 0.9 }} />
+            <div className="absolute -right-20 top-40 h-64 w-64 rounded-full" style={{ backgroundColor: ECUADOR.azul, opacity: 0.85 }} />
+            <div className="absolute right-24 top-16 h-10 w-10 rounded-full" style={{ backgroundColor: ECUADOR.rojo, opacity: 0.9 }} />
+            <svg className="absolute inset-0 h-full w-full opacity-25 mix-blend-overlay" aria-hidden="true">
+                <rect width="100%" height="100%" filter="url(#grano)" />
+            </svg>
+
+            <div className="relative z-10 flex items-center gap-3">
+                <Balon className="h-11 w-11" />
+                <span className="text-2xl font-extrabold tracking-tight" style={{ fontFamily: fontTitulo }}>
+                    LIGA MANAGER
+                </span>
+            </div>
+
+            <div className="relative z-10 max-w-lg">
+                <h2
+                    className="text-6xl font-extrabold uppercase leading-[0.95] xl:text-7xl"
+                    style={{ fontFamily: fontTitulo }}
+                >
+                    Tu liga juega
+                    <span style={{ color: ECUADOR.amarillo }}> todos los días.</span>
+                </h2>
+                <p className="mt-5 max-w-md text-lg text-emerald-50/90">
+                    Torneos, planillas y resultados en un solo lugar, con los datos de cada liga aislados.
+                </p>
+                <ul className="mt-8 space-y-4">
+                    {PUNTOS.map((p, i) => (
+                        <li key={p.t} className="flex items-center gap-4">
+                            <span
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/90 text-lg font-extrabold text-emerald-800"
+                                style={{ fontFamily: fontTitulo }}
+                            >
+                                {i + 1}
+                            </span>
+                            <span>
+                                <span className="block font-semibold leading-tight">{p.t}</span>
+                                <span className="text-sm text-emerald-50/80">{p.d}</span>
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+
+            <p className="relative z-10 text-xs text-emerald-50/70">
+                © {new Date().getFullYear()} Liga Manager · Hecho en Ecuador para el fútbol de barrio, parroquia y cantón
+            </p>
+        </aside>
+    );
+}
+
+export default function AuthShell({ titulo, subtitulo, headTitle, children }) {
     return (
         <>
             <Head title={headTitle || titulo}>
@@ -97,19 +176,39 @@ export default function AuthShell({ titulo, headTitle, children }) {
                 />
             </Head>
 
-            <div
-                className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#c8d9ea] sm:p-6"
-                style={{ fontFamily: fontTexto }}
-            >
-                <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/30" />
-                <div className="pointer-events-none absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-white/25" />
+            {/* Filtro de grano compartido por la cabecera y el panel */}
+            <svg width="0" height="0" className="absolute" aria-hidden="true">
+                <filter id="grano">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch" />
+                </filter>
+            </svg>
 
-                <main className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-white sm:min-h-0 sm:max-w-[440px] sm:rounded-[2.5rem] sm:shadow-[0_30px_80px_-30px_rgba(15,23,42,.45)]">
-                    <CabeceraCancha titulo={titulo} />
-                    <div className="relative -mt-10 flex-1 rounded-t-[2.5rem] bg-white px-6 pb-8 pt-8 sm:px-8">
-                        {children}
-                    </div>
-                </main>
+            <div className="min-h-dvh lg:grid lg:grid-cols-[1.05fr_1fr]" style={{ fontFamily: fontTexto }}>
+                <PanelCancha />
+
+                <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#c8d9ea] sm:p-6 lg:bg-white lg:p-10">
+                    <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/30 lg:hidden" />
+                    <div className="pointer-events-none absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-white/25 lg:hidden" />
+
+                    <main className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-white sm:min-h-0 sm:max-w-[440px] sm:rounded-[2.5rem] sm:shadow-[0_30px_80px_-30px_rgba(15,23,42,.45)] lg:max-w-[460px] lg:overflow-visible lg:rounded-none lg:shadow-none">
+                        <div className="lg:hidden">
+                            <CabeceraCancha titulo={titulo} />
+                        </div>
+
+                        <div className="relative -mt-10 flex-1 rounded-t-[2.5rem] bg-white px-6 pb-8 pt-8 sm:px-8 lg:mt-0 lg:rounded-none lg:px-0 lg:pt-0">
+                            <div className="mb-7 hidden lg:block">
+                                <h1
+                                    className="text-5xl font-extrabold uppercase leading-none text-slate-900"
+                                    style={{ fontFamily: fontTitulo }}
+                                >
+                                    {titulo}
+                                </h1>
+                                {subtitulo && <p className="mt-2 text-[15px] text-slate-500">{subtitulo}</p>}
+                            </div>
+                            {children}
+                        </div>
+                    </main>
+                </div>
             </div>
         </>
     );
