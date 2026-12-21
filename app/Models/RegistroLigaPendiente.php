@@ -39,6 +39,6 @@ class RegistroLigaPendiente extends Model
 
     public function estaVigente(): bool
     {
-        return $this->consumido_en === null && $this->expira_en->isFuture();
+        return $this->consumido_en === null && $this->expira_en?->isFuture() === true;
     }
 }

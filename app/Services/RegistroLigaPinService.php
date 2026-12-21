@@ -30,13 +30,17 @@ class RegistroLigaPinService
     {
         $pin = $this->generarPin();
 
-        $pendiente->update([
+        // Consulta directa: así `expira_en` viaja siempre en el UPDATE. Con ->update() del modelo,
+        // si el valor coincidía con el guardado (mismo segundo) Eloquent lo omitía.
+        RegistroLigaPendiente::query()->whereKey($pendiente->getKey())->update([
             'pin_hash' => $this->hashPin($pendiente->email, $pin),
             'intentos' => 0,
             'pin_enviado_en' => now(),
             'expira_en' => now()->addMinutes(self::VIGENCIA_MINUTOS),
             'consumido_en' => null,
         ]);
+
+        $pendiente->refresh();
 
         Mail::to($pendiente->email)->send(
             new PinRegistroLigaMail($pin, $pendiente->name, self::VIGENCIA_MINUTOS)

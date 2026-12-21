@@ -7,7 +7,7 @@
             <div style="font-size:22px;font-weight:800;margin-top:6px;">Liga Manager</div>
         </div>
         <div style="padding:28px 24px;text-align:center;">
-            <p style="margin:0 0 6px;font-size:16px;">Hola, {{ $nombre }}</p>
+            <p style="margin:0 0 6px;font-size:16px;">{{ $nombre ? 'Hola, '.$nombre : 'Hola' }}</p>
             <p style="margin:0 0 22px;font-size:14px;color:#475569;">
                 Usa este código para terminar de crear tu liga:
             </p>

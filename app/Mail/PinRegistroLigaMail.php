@@ -10,7 +10,7 @@ class PinRegistroLigaMail extends Mailable
 {
     public function __construct(
         public string $pin,
-        public string $nombre,
+        public ?string $nombre,
         public int $minutos,
     ) {}
 
