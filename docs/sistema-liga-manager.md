@@ -110,3 +110,26 @@ Para aplicar el cambio: `php artisan migrate`.
 
 `resources/js/Components/Auth/AuthShell.jsx` es el marco de login, registro y código: encabezado con la foto de Moisés Caicedo (`public/images/moises-caicedo-chelsea.webp`, con `.jpg` de respaldo) y las franjas de Ecuador; en escritorio se muestra a pantalla completa. El formulario de la liga tras el código usa el diseño verde de `CompletarRegistroGoogle.jsx`.
 
+En el panel izquierdo de escritorio los emojis se reemplazaron por iconos SVG de línea (trofeo, rayo, hinchada y ubicación) y el panel quedó fijo a la altura de la pantalla con espacio arriba y abajo. En pantallas de menos de 780 px de alto se oculta la lista de puntos para que nada quede encimado.
+
+---
+
+## 4. Índices de la base de datos
+
+Revisión de índices contra las consultas reales del código (migración `2026_12_21_000200_agrega_indices_de_consulta`):
+
+| Tabla | Índice | Para qué |
+|-------|--------|----------|
+| `users` | `cedula` | El login por cédula buscaba recorriendo toda la tabla. |
+| `partidos` | `tenant_id, estado, fecha_partido` | Portal y paneles: partidos pendientes o finalizados de una liga, ordenados por fecha. |
+| `partidos` | `torneo_id, estado, fecha_partido` | Lo mismo, por torneo. |
+| `suscripcions` | `estado, fecha_fin` | Comando nocturno que marca como vencidas las suscripciones. |
+| `registros_liga_pendientes` | `expira_en` | Depurar códigos vencidos sin recorrer la tabla. |
+
+Lo que ya estaba bien: toda tabla con `tenant_id` lo tiene como inicio de un índice o de una llave foránea (lo comprueba `IndicesConsultaTest`), y `noticias`, `galerias`, `patrocinadores`, `torneos`, `jugadores` y `categorias` tienen índices compuestos por liga.
+
+Pendiente a decidir:
+- `users.cedula` es un índice normal, no único. La unicidad hoy la exige solo la validación; convertirlo en único requiere revisar antes que no haya cédulas repetidas.
+- `tenants.cedula` tiene un índice normal y otro único (uno sobra).
+- No hay tarea programada que borre los registros vencidos de `registros_liga_pendientes`.
+
