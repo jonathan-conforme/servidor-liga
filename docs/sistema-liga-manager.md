@@ -84,3 +84,25 @@ Los tres formatos que acepta el backend están disponibles en el onboarding:
 
 - `tenants.color_principal` (`#RRGGBB`, por defecto `#4f46e5`). Se normaliza al guardar (`#abc` pasa a `#aabbcc`).
 - En el onboarding el fondo de toda la pantalla es un degradado del color elegido y cambia en vivo al moverlo. Si el color es muy claro se oscurece para mantener legible el texto blanco.
+
+---
+
+## 3. Registro de una liga por correo (código de 6 dígitos)
+
+El orden es el mismo que con Google: primero se confirma el correo y después se piden los datos de la liga.
+
+| Paso | Ruta | Qué ocurre |
+|------|------|------------|
+| 1 | `GET/POST /registro-liga` | Solo el correo (o el botón de Google). Se rechaza si ya tiene cuenta. |
+| 2 | `GET /registro-liga/verificar` | Pantalla con las 6 casillas. Se confirma sola al completar los 6 dígitos. |
+| 3 | `POST /registro-liga/verificar` | Valida el código. Si es correcto el correo queda verificado (30 min) y el código se consume. |
+| 4 | `GET/POST /registro-liga/completar` | Mismo formulario que tras Google: nombre, liga, cédula y celular. Crea la liga, inicia sesión y va al onboarding. |
+
+Reglas del código: 6 dígitos con `random_int`, guardado solo como HMAC-SHA256 ligado al correo y a `APP_KEY`, vigencia de 15 minutos, 5 intentos, reenvío cada 60 segundos, un solo uso. La cuenta no tiene contraseña propia: se entra con Google o con el código al correo; la contraseña se puede crear luego desde "Olvidé mi contraseña".
+
+### Por qué un código podía nacer vencido (corregido)
+
+`registros_liga_pendientes.expira_en` era `timestamp NOT NULL` y primera columna de ese tipo. En MySQL 5.7 y MariaDB (`explicit_defaults_for_timestamp = OFF`) eso agrega `ON UPDATE CURRENT_TIMESTAMP`: cualquier `UPDATE` que no mencione la columna la pone en "ahora". Eloquent omite las columnas cuyo valor no cambió, y `emitir()` escribía el mismo `expira_en` que `store()` dentro del mismo segundo, así que el primer código llegaba vencido y el reenviado sí funcionaba. Ahora la columna es `DATETIME` (nunca se actualiza sola) y `emitir()` escribe `expira_en` con una consulta directa. La prueba `test_emitir_siempre_escribe_expira_en…` lo protege.
+
+Para aplicar el cambio: `php artisan migrate`.
+
