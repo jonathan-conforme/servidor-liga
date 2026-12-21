@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Models\SuperAdmin\Tenant;
+use App\Support\UbicacionEcuador;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class ConfiguracionController extends Controller
@@ -31,6 +33,7 @@ class ConfiguracionController extends Controller
 
                 // Datos operativos públicos (MVP 1)
                 'logo',
+                'color_principal',
                 'telefono',
 
                 // [MVP 2 - DESCOMENTAR TRAS AGREGAR COLUMNAS EN MIGRACIÓN]
@@ -51,7 +54,13 @@ class ConfiguracionController extends Controller
         $validated = $request->validate([
             // MVP 1: Solo logotipo y teléfono de contacto público
             'telefono' => ['nullable', 'string', 'max:30'],
-            'logo'     => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+
+            // Marca y ubicación de la liga (el onboarding también los envía)
+            'nombre' => ['sometimes', 'required', 'string', 'max:120'],
+            'provincia' => ['sometimes', 'required', 'string', Rule::in(UbicacionEcuador::provincias())],
+            'canton' => ['required_with:provincia', 'string', Rule::in(UbicacionEcuador::cantones($request->input('provincia')))],
+            'color_principal' => ['sometimes', 'nullable', 'regex:/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/'],
 
             // [MVP 2 - DESCOMENTAR TRAS AGREGAR COLUMNAS EN MIGRACIÓN]
             // 'color_primario'   => ['nullable', 'regex:/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/'],
@@ -80,6 +89,12 @@ class ConfiguracionController extends Controller
         // } else {
         //     unset($validated['reglamento_pdf']);
         // }
+
+        if (! empty($validated['color_principal'])) {
+            $validated['color_principal'] = Tenant::normalizarColor($validated['color_principal']);
+        } else {
+            unset($validated['color_principal']);
+        }
 
         $tenant->update($validated);
 

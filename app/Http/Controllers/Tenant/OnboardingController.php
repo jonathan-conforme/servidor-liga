@@ -7,9 +7,9 @@ use App\Http\Requests\Tenant\Onboarding\StoreTorneoCategoriaOnboardingRequest;
 use App\Models\SuperAdmin\Tenant;
 use App\Services\Tenant\CategoriaService;
 use App\Services\Tenant\TorneoService;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,6 +29,9 @@ class OnboardingController extends Controller
                 'id' => $tenant->id,
                 'nombre' => $tenant->nombre,
                 'slug' => $tenant->slug,
+                'provincia' => $tenant->provincia,
+                'canton' => $tenant->canton,
+                'color_principal' => $tenant->color_principal,
                 'onboarding_estado' => [
                     'liga_creada' => (bool) ($estado['liga_creada'] ?? true),
                     'torneo_creado' => (bool) ($estado['torneo_creado'] ?? false),
