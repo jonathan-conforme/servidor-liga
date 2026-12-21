@@ -1,20 +1,28 @@
+
 import { useState } from 'react';
 import { Head } from '@inertiajs/react';
 
-/* Tarjeta de autenticación con cabecera de cancha.
-   Móvil: ocupa toda la pantalla. Escritorio: tarjeta centrada. */
+const ECUADOR = {
+    amarillo: '#FCD116',
+    azul: '#0B4EA2',
+    rojo: '#EF3340',
+    navy: '#071B3A',
+};
 
-const ECUADOR = { amarillo: '#fcd116', azul: '#0b4ea2', rojo: '#ef3340' };
+export const fontTitulo =
+    '"Barlow Condensed", "Arial Narrow", Impact, sans-serif';
 
-export const fontTitulo = '"Barlow Condensed", "Arial Narrow", Impact, sans-serif';
-export const fontTexto = '"Figtree", system-ui, sans-serif';
+export const fontTexto =
+    '"Figtree", system-ui, sans-serif';
+
+const FOTO_MOISES = '/images/moises-caicedo-chelsea.webp';
 
 export function Balon({ className = 'h-12 w-12' }) {
     return (
         <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-            <circle cx="32" cy="32" r="29" fill="#fff" stroke="#0f172a" strokeWidth="3" />
-            <polygon points="32,20 43,28 39,41 25,41 21,28" fill="#0f172a" />
-            <g stroke="#0f172a" strokeWidth="3" strokeLinecap="round">
+            <circle cx="32" cy="32" r="29" fill="#fff" stroke="#071B3A" strokeWidth="3" />
+            <polygon points="32,20 43,28 39,41 25,41 21,28" fill="#071B3A" />
+            <g stroke="#071B3A" strokeWidth="3" strokeLinecap="round">
                 <line x1="32" y1="20" x2="32" y2="5" />
                 <line x1="43" y1="28" x2="57" y2="23" />
                 <line x1="39" y1="41" x2="48" y2="53" />
@@ -25,186 +33,249 @@ export function Balon({ className = 'h-12 w-12' }) {
     );
 }
 
-function CabeceraCancha({ titulo }) {
+function LogoLiga({ compacto = false }) {
     return (
-        <div
-            className="relative h-60 overflow-hidden text-center text-white"
-            style={{
-                backgroundColor: '#0f9d6b',
-                backgroundImage:
-                    'repeating-linear-gradient(90deg, rgba(255,255,255,.08) 0 38px, rgba(255,255,255,0) 38px 76px)',
-            }}
-        >
-            {/* Líneas del campo */}
-            <svg
-                viewBox="0 0 440 240"
-                preserveAspectRatio="xMidYMid slice"
-                className="absolute inset-0 h-full w-full"
-                aria-hidden="true"
-            >
-                <g fill="none" stroke="rgba(255,255,255,.35)" strokeWidth="3">
-                    <circle cx="220" cy="250" r="80" />
-                    <line x1="0" y1="250" x2="440" y2="250" />
-                    <rect x="130" y="-4" width="180" height="62" />
-                    <path d="M180 58 A44 44 0 0 0 260 58" />
-                </g>
-            </svg>
-
-            {/* Manchas de color (tricolor de Ecuador) */}
-            <div
-                className="absolute -left-14 top-20 h-44 w-44 rounded-full"
-                style={{ backgroundColor: ECUADOR.amarillo, opacity: 0.9 }}
-            />
-            <div
-                className="absolute -right-12 top-32 h-44 w-44 rounded-full"
-                style={{ backgroundColor: ECUADOR.azul, opacity: 0.85 }}
-            />
-            <div
-                className="absolute right-16 top-3 h-6 w-6 rounded-full"
-                style={{ backgroundColor: ECUADOR.rojo, opacity: 0.9 }}
-            />
-
-            {/* Grano */}
-            <svg className="absolute inset-0 h-full w-full opacity-30 mix-blend-overlay" aria-hidden="true">
-                <rect width="100%" height="100%" filter="url(#grano)" />
-            </svg>
-
-            <div className="relative z-10 flex h-full flex-col items-center justify-start px-6 pt-8">
-                <Balon className="h-11 w-11 drop-shadow-md" />
-                <h1
-                    className="mt-3 text-[44px] font-extrabold uppercase leading-[0.95] drop-shadow-sm"
-                    style={{ fontFamily: fontTitulo }}
-                >
-                    {titulo}
-                </h1>
+        <div className="relative z-20 flex items-center gap-3">
+            <div className="relative">
+                <div className="absolute -inset-1 rounded-full border-2 border-yellow-400" />
+                <Balon className={compacto ? 'h-10 w-10' : 'h-12 w-12'} />
             </div>
+
+            <span
+                className={`font-extrabold uppercase leading-[0.85] tracking-tight text-white ${compacto ? 'text-xl' : 'text-3xl'
+                    }`}
+                style={{ fontFamily: fontTitulo }}
+            >
+                LIGA
+                <span className="block text-yellow-400">MANAGER</span>
+            </span>
+        </div>
+    );
+}
+
+function FranjasEcuador() {
+    return (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            <div className="absolute -right-20 top-20 h-5 w-96 rotate-[-35deg] bg-yellow-400 opacity-90" />
+            <div className="absolute -right-20 top-32 h-5 w-96 rotate-[-35deg] bg-red-500 opacity-90" />
+            <div className="absolute -right-20 top-44 h-5 w-96 rotate-[-35deg] bg-blue-600 opacity-90" />
         </div>
     );
 }
 
 const PUNTOS = [
-    { t: 'Tablas, goleadores y fixture', d: 'Se actualizan solos con cada planilla.' },
-    { t: 'Panel en vivo con alertas', d: 'Tu liga y tus equipos, al instante.' },
-    { t: 'Portal público para la hinchada', d: 'Sin registro y listo para compartir.' },
+    {
+        icon: '🏆',
+        titulo: 'Tablas, goleadores y fixture',
+        descripcion: 'Toda la información de tu torneo.',
+    },
+    {
+        icon: '⚡',
+        titulo: 'Panel en vivo con alertas',
+        descripcion: 'Tu liga y tus equipos al instante.',
+    },
+    {
+        icon: '👥',
+        titulo: 'Portal público para la hinchada',
+        descripcion: 'Comparte resultados y posiciones.',
+    },
 ];
 
-/* Panel de bienvenida: solo en pantallas grandes (lg+). */
 function PanelCancha() {
     return (
         <aside
-            className="relative hidden overflow-hidden text-white lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16"
-            style={{
-                backgroundColor: '#0b7f57',
-                backgroundImage:
-                    'repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 64px, rgba(255,255,255,0) 64px 128px)',
-            }}
+            className="relative hidden min-h-dvh overflow-hidden bg-[#071B3A] text-white lg:flex lg:flex-col lg:justify-between lg:p-10 xl:p-14"
         >
-            <svg
-                viewBox="0 0 800 900"
-                preserveAspectRatio="xMidYMid slice"
-                className="absolute inset-0 h-full w-full"
-                aria-hidden="true"
-            >
-                <g fill="none" stroke="rgba(255,255,255,.22)" strokeWidth="4">
-                    <circle cx="400" cy="450" r="150" />
-                    <line x1="0" y1="450" x2="800" y2="450" />
-                    <rect x="230" y="-4" width="340" height="150" />
-                    <rect x="230" y="754" width="340" height="150" />
-                    <path d="M330 146 A80 80 0 0 0 470 146" />
-                    <path d="M330 754 A80 80 0 0 1 470 754" />
-                </g>
-            </svg>
-            <div className="absolute -left-24 bottom-24 h-72 w-72 rounded-full" style={{ backgroundColor: ECUADOR.amarillo, opacity: 0.9 }} />
-            <div className="absolute -right-20 top-40 h-64 w-64 rounded-full" style={{ backgroundColor: ECUADOR.azul, opacity: 0.85 }} />
-            <div className="absolute right-24 top-16 h-10 w-10 rounded-full" style={{ backgroundColor: ECUADOR.rojo, opacity: 0.9 }} />
-            <svg className="absolute inset-0 h-full w-full opacity-25 mix-blend-overlay" aria-hidden="true">
-                <rect width="100%" height="100%" filter="url(#grano)" />
-            </svg>
+            <div
+                className="absolute inset-0 bg-cover bg-center"
+                style={{
+                    backgroundImage: `
+                        linear-gradient(
+                            90deg,
+                            rgba(4, 19, 48, .97) 0%,
+                            rgba(4, 24, 57, .85) 42%,
+                            rgba(4, 24, 57, .15) 100%
+                        ),
+                        url("${FOTO_MOISES}")
+                    `,
+                    backgroundPosition: 'center center',
+                }}
+            />
 
-            <div className="relative z-10 flex items-center gap-3">
-                <Balon className="h-11 w-11" />
-                <span className="text-2xl font-extrabold tracking-tight" style={{ fontFamily: fontTitulo }}>
-                    LIGA MANAGER
-                </span>
+            <div className="absolute inset-0 bg-gradient-to-t from-[#06152d]/80 via-transparent to-[#06152d]/30" />
+
+            <FranjasEcuador />
+
+            <div className="relative z-10">
+                <LogoLiga />
             </div>
 
-            <div className="relative z-10 max-w-lg">
+            <div className="relative z-10 max-w-[560px]">
+                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-yellow-400/40 bg-white/10 px-4 py-2 backdrop-blur-md">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-yellow-400" />
+                    <span className="text-xs font-bold uppercase tracking-[0.18em] text-yellow-300">
+                        Pasión por el fútbol
+                    </span>
+                </div>
+
                 <h2
-                    className="text-6xl font-extrabold uppercase leading-[0.95] xl:text-7xl"
+                    className="text-6xl font-extrabold uppercase leading-[0.91] tracking-tight xl:text-7xl"
                     style={{ fontFamily: fontTitulo }}
                 >
-                    Tu liga juega
-                    <span style={{ color: ECUADOR.amarillo }}> todos los días.</span>
+                    TU LIGA
+                    <br />
+                    JUEGA
+                    <span className="block text-yellow-400">
+                        TODOS LOS DÍAS.
+                    </span>
                 </h2>
-                <p className="mt-5 max-w-md text-lg text-emerald-50/90">
-                    Torneos, planillas y resultados en un solo lugar, con los datos de cada liga aislados.
+
+                <p className="mt-5 max-w-sm text-lg leading-relaxed text-blue-50">
+                    Organiza, administra y vive el fútbol en un solo lugar.
+                    Todo el campeonato bajo tu control.
                 </p>
-                <ul className="mt-8 space-y-4">
-                    {PUNTOS.map((p, i) => (
-                        <li key={p.t} className="flex items-center gap-4">
-                            <span
-                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/90 text-lg font-extrabold text-emerald-800"
-                                style={{ fontFamily: fontTitulo }}
-                            >
-                                {i + 1}
-                            </span>
-                            <span>
-                                <span className="block font-semibold leading-tight">{p.t}</span>
-                                <span className="text-sm text-emerald-50/80">{p.d}</span>
-                            </span>
-                        </li>
+
+                <div className="mt-8 space-y-5">
+                    {PUNTOS.map((p) => (
+                        <div key={p.titulo} className="flex items-center gap-4">
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-yellow-400/50 bg-yellow-400/10 text-xl">
+                                {p.icon}
+                            </div>
+
+                            <div>
+                                <p className="font-bold text-white">
+                                    {p.titulo}
+                                </p>
+                                <p className="text-sm text-blue-100/75">
+                                    {p.descripcion}
+                                </p>
+                            </div>
+                        </div>
                     ))}
-                </ul>
+                </div>
+
+                <div className="mt-8 inline-flex items-center gap-3 rounded-full border border-white/20 bg-black/20 px-4 py-2 backdrop-blur-sm">
+                    <span className="text-xl">🇪🇨</span>
+                    <span className="text-sm font-semibold text-white">
+                        Hecho en Ecuador para el fútbol de barrio
+                    </span>
+                </div>
             </div>
 
-            <p className="relative z-10 text-xs text-emerald-50/70">
-                © {new Date().getFullYear()} Liga Manager · Hecho en Ecuador para el fútbol de barrio, parroquia y cantón
+            <p className="relative z-10 text-xs text-white/60">
+                © {new Date().getFullYear()} Liga Manager · Todos los derechos reservados.
             </p>
         </aside>
     );
 }
 
-export default function AuthShell({ titulo, subtitulo, headTitle, children }) {
+function CabeceraMovil({ titulo }) {
+    return (
+        <div className="relative h-[285px] overflow-hidden bg-[#071B3A] text-white sm:h-[320px] lg:hidden">
+            <div
+                className="absolute inset-0 bg-cover bg-[center_25%]"
+                style={{
+                    backgroundImage: `
+                        linear-gradient(
+                            180deg,
+                            rgba(5, 20, 48, .30) 0%,
+                            rgba(5, 20, 48, .20) 35%,
+                            rgba(5, 20, 48, .94) 100%
+                        ),
+                        url("${FOTO_MOISES}")
+                    `,
+                    backgroundPosition: 'center 25%',
+                }}
+            />
+
+            <FranjasEcuador />
+
+            <div className="relative z-10 flex h-full flex-col justify-between p-6">
+                <LogoLiga compacto />
+
+                <div className="max-w-[300px] pb-7">
+                    <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-yellow-400">
+                        Liga Manager · Ecuador
+                    </p>
+
+                    <h1
+                        className="text-4xl font-extrabold uppercase leading-[0.95]"
+                        style={{ fontFamily: fontTitulo }}
+                    >
+                        {titulo}
+                    </h1>
+
+                    <p className="mt-2 text-sm text-white/85">
+                        Tu fútbol. Tus equipos. Tu campeonato.
+                    </p>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default function AuthShell({
+    titulo,
+    subtitulo,
+    headTitle,
+    children,
+}) {
     return (
         <>
             <Head title={headTitle || titulo}>
+                <meta
+                    name="theme-color"
+                    content="#071B3A"
+                />
+
                 <link rel="preconnect" href="https://fonts.googleapis.com" />
-                <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+                <link
+                    rel="preconnect"
+                    href="https://fonts.gstatic.com"
+                    crossOrigin="anonymous"
+                />
+
                 <link
                     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Figtree:wght@400;500;600;700;800&display=swap"
                     rel="stylesheet"
                 />
             </Head>
 
-            {/* Filtro de grano compartido por la cabecera y el panel */}
-            <svg width="0" height="0" className="absolute" aria-hidden="true">
-                <filter id="grano">
-                    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch" />
-                </filter>
-            </svg>
-
-            <div className="min-h-dvh lg:grid lg:grid-cols-[1.05fr_1fr]" style={{ fontFamily: fontTexto }}>
+            <div
+                className="min-h-dvh bg-[#F3F6FB] lg:grid lg:grid-cols-[1.08fr_.92fr]"
+                style={{ fontFamily: fontTexto }}
+            >
                 <PanelCancha />
 
-                <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#c8d9ea] sm:p-6 lg:bg-white lg:p-10">
-                    <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/30 lg:hidden" />
-                    <div className="pointer-events-none absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-white/25 lg:hidden" />
+                <div className="relative flex min-h-dvh items-center justify-center overflow-hidden lg:bg-white lg:px-10 lg:py-12">
+                    <div className="absolute -right-32 -top-32 h-80 w-80 rounded-full bg-yellow-300/20 blur-3xl lg:hidden" />
 
-                    <main className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-white sm:min-h-0 sm:max-w-[440px] sm:rounded-[2.5rem] sm:shadow-[0_30px_80px_-30px_rgba(15,23,42,.45)] lg:max-w-[460px] lg:overflow-visible lg:rounded-none lg:shadow-none">
-                        <div className="lg:hidden">
-                            <CabeceraCancha titulo={titulo} />
-                        </div>
+                    <main className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-white sm:min-h-0 sm:max-w-[480px] sm:rounded-[2rem] sm:shadow-[0_25px_80px_-30px_rgba(7,27,58,.25)] lg:max-w-[490px] lg:overflow-visible lg:rounded-none lg:shadow-none">
+                        <CabeceraMovil titulo={titulo} />
 
-                        <div className="relative -mt-10 flex-1 rounded-t-[2.5rem] bg-white px-6 pb-8 pt-8 sm:px-8 lg:mt-0 lg:rounded-none lg:px-0 lg:pt-0">
+                        <div className="relative -mt-7 flex-1 rounded-t-[2rem] bg-white px-6 pb-8 pt-8 sm:px-9 lg:mt-0 lg:rounded-none lg:px-0 lg:py-0">
                             <div className="mb-7 hidden lg:block">
+                                <div className="mb-3 flex items-center gap-2">
+                                    <span className="h-1.5 w-8 rounded-full bg-yellow-400" />
+                                    <span className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700">
+                                        LIGA MANAGER
+                                    </span>
+                                </div>
+
                                 <h1
-                                    className="text-5xl font-extrabold uppercase leading-none text-slate-900"
+                                    className="text-5xl font-extrabold uppercase leading-none text-[#071B3A]"
                                     style={{ fontFamily: fontTitulo }}
                                 >
                                     {titulo}
                                 </h1>
-                                {subtitulo && <p className="mt-2 text-[15px] text-slate-500">{subtitulo}</p>}
+
+                                {subtitulo && (
+                                    <p className="mt-3 text-[15px] text-slate-500">
+                                        {subtitulo}
+                                    </p>
+                                )}
                             </div>
+
                             {children}
                         </div>
                     </main>
@@ -214,20 +285,36 @@ export default function AuthShell({ titulo, subtitulo, headTitle, children }) {
     );
 }
 
-/* ---------- Piezas del formulario ---------- */
+/* CAMPOS */
 
-const pill =
-    'w-full rounded-full border-0 bg-[#f4f4f4] px-6 py-4 text-[15px] text-slate-900 placeholder-slate-500 focus:bg-[#eef6f2] focus:ring-2 focus:ring-emerald-500';
+const pill = `
+    w-full rounded-2xl border border-slate-200
+    bg-[#F7F9FC] px-5 py-4 text-[15px]
+    text-[#071B3A] placeholder:text-slate-400
+    outline-none transition-all duration-200
+    hover:border-blue-200
+    focus:border-blue-500 focus:bg-white
+    focus:ring-4 focus:ring-blue-500/10
+`;
 
 export function CampoError({ children }) {
     if (!children) return null;
-    return <p className="ml-5 mt-1.5 text-xs font-semibold text-red-600">{children}</p>;
+
+    return (
+        <p className="ml-3 mt-1.5 text-xs font-semibold text-red-600" role="alert">
+            {children}
+        </p>
+    );
 }
 
 export function CampoPill({ error, ...props }) {
     return (
         <div>
-            <input {...props} className={pill} aria-invalid={Boolean(error)} />
+            <input
+                {...props}
+                className={pill}
+                aria-invalid={Boolean(error)}
+            />
             <CampoError>{error}</CampoError>
         </div>
     );
@@ -235,17 +322,30 @@ export function CampoPill({ error, ...props }) {
 
 export function CampoClave({ error, ...props }) {
     const [ver, setVer] = useState(false);
+
     return (
         <div>
             <div className="flex gap-2">
-                <input {...props} type={ver ? 'text' : 'password'} className={pill} aria-invalid={Boolean(error)} />
+                <input
+                    {...props}
+                    type={ver ? 'text' : 'password'}
+                    className={pill}
+                    aria-invalid={Boolean(error)}
+                />
+
                 <button
                     type="button"
                     onClick={() => setVer((v) => !v)}
                     aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                    className="flex w-14 shrink-0 items-center justify-center rounded-full bg-[#f4f4f4] text-slate-600 hover:bg-[#eaeaea]"
+                    className="flex w-14 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-[#F7F9FC] text-[#0B4EA2] transition hover:bg-blue-50"
                 >
-                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+                    <svg
+                        viewBox="0 0 24 24"
+                        className="h-5 w-5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                    >
                         {ver ? (
                             <>
                                 <path d="M3 3l18 18" strokeLinecap="round" />
@@ -260,6 +360,7 @@ export function CampoClave({ error, ...props }) {
                     </svg>
                 </button>
             </div>
+
             <CampoError>{error}</CampoError>
         </div>
     );
@@ -269,7 +370,7 @@ export function BotonGoogle({ href, children }) {
     return (
         <a
             href={href}
-            className="flex w-full items-center justify-center gap-3 rounded-full border border-slate-300 bg-white py-3.5 text-[15px] font-semibold text-slate-800 transition hover:border-emerald-500 hover:bg-emerald-50/40"
+            className="flex w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white py-4 text-[15px] font-bold text-[#071B3A] shadow-sm transition hover:border-blue-300 hover:bg-blue-50/50 active:scale-[.99]"
         >
             <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden="true">
                 <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" />
@@ -277,13 +378,20 @@ export function BotonGoogle({ href, children }) {
                 <path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z" />
                 <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" />
             </svg>
+
             {children}
         </a>
     );
 }
 
 export function Separador({ children = 'o' }) {
-    return <p className="my-4 text-center text-[15px] text-slate-600">{children}</p>;
+    return (
+        <div className="my-5 flex items-center gap-3 text-center text-sm text-slate-400">
+            <span className="h-px flex-1 bg-slate-200" />
+            <span>{children}</span>
+            <span className="h-px flex-1 bg-slate-200" />
+        </div>
+    );
 }
 
 export function BotonNegro({ procesando, children, ...props }) {
@@ -291,9 +399,12 @@ export function BotonNegro({ procesando, children, ...props }) {
         <button
             {...props}
             disabled={procesando || props.disabled}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-black py-4 text-[16px] font-bold text-white transition hover:bg-slate-800 active:scale-[0.99] disabled:opacity-70"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#071B3A] py-4 text-[15px] font-extrabold text-white shadow-lg shadow-blue-950/15 transition hover:bg-[#0B4EA2] active:scale-[.99] disabled:cursor-not-allowed disabled:opacity-60"
         >
-            {procesando && <Balon className="h-5 w-5 animate-spin" />}
+            {procesando && (
+                <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+            )}
+
             {children}
         </button>
     );
@@ -301,11 +412,15 @@ export function BotonNegro({ procesando, children, ...props }) {
 
 export function Aviso({ tipo = 'ok', children }) {
     if (!children) return null;
+
     const estilos =
         tipo === 'ok'
-            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-            : 'bg-red-50 text-red-700 border-red-200';
+            ? 'border-blue-200 bg-blue-50 text-blue-800'
+            : 'border-red-200 bg-red-50 text-red-700';
+
     return (
-        <div className={`mb-4 rounded-2xl border px-4 py-3 text-sm font-semibold ${estilos}`}>{children}</div>
+        <div className={`mb-4 rounded-2xl border px-4 py-3 text-sm font-semibold ${estilos}`} role="status">
+            {children}
+        </div>
     );
 }

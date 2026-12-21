@@ -106,3 +106,7 @@ Reglas del código: 6 dígitos con `random_int`, guardado solo como HMAC-SHA256 
 
 Para aplicar el cambio: `php artisan migrate`.
 
+### Diseño de las pantallas de acceso
+
+`resources/js/Components/Auth/AuthShell.jsx` es el marco de login, registro y código: encabezado con la foto de Moisés Caicedo (`public/images/moises-caicedo-chelsea.webp`, con `.jpg` de respaldo) y las franjas de Ecuador; en escritorio se muestra a pantalla completa. El formulario de la liga tras el código usa el diseño verde de `CompletarRegistroGoogle.jsx`.
+
