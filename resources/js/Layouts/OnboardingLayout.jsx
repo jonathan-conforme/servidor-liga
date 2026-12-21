@@ -9,11 +9,45 @@ const STEPS = [
     { id: 5, title: 'Finalizar' },
 ];
 
-export default function OnboardingLayout({ currentStep, onSelectStep, tenant, children }) {
+const COLOR_BASE = '#05a8ff';
+const OSCURO = [15, 23, 42];
+
+const aRgb = (hex) => {
+    const limpio = (hex || '').replace('#', '');
+    const h = limpio.length === 3 ? limpio.replace(/./g, (c) => c + c) : limpio;
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) return aRgb(COLOR_BASE);
+    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+};
+
+const mezclar = (a, b, peso) => a.map((v, i) => Math.round(v * (1 - peso) + b[i] * peso));
+const css = (rgb) => `rgb(${rgb.join(',')})`;
+
+const luminancia = ([r, g, b]) => {
+    const c = [r, g, b].map((v) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+
+/**
+ * Degradado de pantalla completa a partir del color de la liga.
+ * Si el color es muy claro se oscurece un poco para que el texto blanco se lea.
+ */
+export function fondoDeLiga(color) {
+    let base = aRgb(color);
+    if (luminancia(base) > 0.45) base = mezclar(base, OSCURO, 0.45);
+    return `linear-gradient(135deg, ${css(mezclar(base, OSCURO, 0.55))} 0%, ${css(mezclar(base, OSCURO, 0.2))} 45%, ${css(base)} 100%)`;
+}
+
+export default function OnboardingLayout({ currentStep, onSelectStep, tenant, color, children }) {
     const { flash } = usePage().props;
 
     return (
-        <div className="min-h-screen bg-slate-50 flex flex-col">
+        <div
+            className="min-h-screen flex flex-col transition-[background] duration-300"
+            style={{ backgroundImage: fondoDeLiga(color || tenant?.color_principal), backgroundAttachment: 'fixed' }}
+        >
             <header className="bg-white border-b border-slate-200 px-4 sm:px-8 h-16 flex items-center justify-between gap-4 sticky top-0 z-30">
                 <div className="flex items-center gap-3 min-w-0">
                     <div className="shrink-0 flex items-center justify-center">

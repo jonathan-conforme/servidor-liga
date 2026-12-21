@@ -1,16 +1,9 @@
 import { useState } from 'react';
 import OnboardingLayout from '@/Layouts/OnboardingLayout';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { ecuadorData } from '../../Utils/ecuador-data';
 
-const PROVINCIAS_ECUADOR = [
-    'Guayas',
-    'Pichincha',
-    'Manabí',
-    'Azuay',
-    'El Oro',
-    'Tungurahua',
-    'Los Ríos',
-];
+const PROVINCIAS_ECUADOR = Object.keys(ecuadorData);
 
 function Campo({ label, error, className = '', children }) {
     return (
@@ -40,6 +33,8 @@ export default function OnboardingIndex({ tenant, rutas }) {
         nombre: '',
         anio: new Date().getFullYear(),
         tipo_competicion: 'LIGA',
+        cantidad_grupos: 4,
+        clasificados_por_grupo: 2,
         fecha_inicio: hoy,
         fecha_fin: '',
         categoria_nombre: '',
@@ -47,8 +42,16 @@ export default function OnboardingIndex({ tenant, rutas }) {
         categoria_edad_max: '',
     });
 
+    const equiposFaseFinal =
+        (parseInt(tcForm.data.cantidad_grupos, 10) || 0) * (parseInt(tcForm.data.clasificados_por_grupo, 10) || 0);
+    const llavesValidas = [2, 4, 8, 16].includes(equiposFaseFinal);
+
     const guardarTorneoCategoria = (e) => {
         e.preventDefault();
+        // El servidor también lo valida; esto evita un viaje inútil.
+        if (tcForm.data.tipo_competicion === 'GRUPOS_ELIMINACION' && !llavesValidas) {
+            return;
+        }
         tcForm.post(route('tenant.onboarding.torneo-categoria'), {
             preserveScroll: true,
             onSuccess: () => setStep(4),
@@ -58,7 +61,8 @@ export default function OnboardingIndex({ tenant, rutas }) {
     const ligaForm = useForm({
         nombre: tenant?.nombre || '',
         pais: 'Ecuador',
-        provincia: tenant?.provincia || 'Guayas',
+        provincia: tenant?.provincia || '',
+        canton: tenant?.canton || '',
         zona_horaria: 'America/Guayaquil (UTC-5)',
         color_principal: tenant?.color_principal || '#05a8ff',
         logo: null,
@@ -92,16 +96,21 @@ export default function OnboardingIndex({ tenant, rutas }) {
     };
 
     return (
-        <OnboardingLayout currentStep={step} onSelectStep={setStep} tenant={tenant}>
+        <OnboardingLayout
+            currentStep={step}
+            onSelectStep={setStep}
+            tenant={tenant}
+            color={ligaForm.data.color_principal}
+        >
             <Head title="Configuración inicial de tu liga" />
 
-            <div className="rounded-3xl bg-gradient-to-br from-sky-900 via-blue-700 to-sky-500 p-5 sm:p-8 shadow-xl">
+            <div>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-white mb-6">
                     <div>
                         <p className="text-xl sm:text-2xl font-extrabold tracking-tight">
                             Bienvenido/a, {auth?.user?.name || 'Administrador'}
                         </p>
-                        <p className="text-xs sm:text-sm text-sky-100 mt-0.5">
+                        <p className="text-xs sm:text-sm text-white/80 mt-0.5">
                             Te guiaremos en la configuración rápida de <strong>{tenant?.nombre}</strong> (15 días de prueba).
                         </p>
                     </div>
@@ -196,26 +205,51 @@ export default function OnboardingIndex({ tenant, rutas }) {
                                 <p className="text-xs text-slate-500">¿Dónde se juega tu liga?</p>
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 <input
                                     type="text"
                                     value={ligaForm.data.pais}
-                                    onChange={(e) => ligaForm.setData('pais', e.target.value)}
-                                    className="rounded-xl border-slate-300 text-sm"
-                                    required
+                                    readOnly
+                                    aria-label="País"
+                                    className="rounded-xl border-slate-200 bg-slate-50 text-sm text-slate-600"
                                 />
                                 <select
                                     value={ligaForm.data.provincia}
-                                    onChange={(e) => ligaForm.setData('provincia', e.target.value)}
+                                    onChange={(e) => {
+                                        ligaForm.setData((d) => ({ ...d, provincia: e.target.value, canton: '' }));
+                                    }}
                                     className="rounded-xl border-slate-300 text-sm"
+                                    required
                                 >
+                                    <option value="">Selecciona la provincia</option>
                                     {PROVINCIAS_ECUADOR.map((prov) => (
                                         <option key={prov} value={prov}>
                                             {prov}
                                         </option>
                                     ))}
                                 </select>
+                                <select
+                                    value={ligaForm.data.canton}
+                                    onChange={(e) => ligaForm.setData('canton', e.target.value)}
+                                    disabled={!ligaForm.data.provincia}
+                                    className="rounded-xl border-slate-300 text-sm disabled:bg-slate-50 disabled:text-slate-400"
+                                    required
+                                >
+                                    <option value="">
+                                        {ligaForm.data.provincia ? 'Selecciona el cantón' : 'Primero elige la provincia'}
+                                    </option>
+                                    {(ecuadorData[ligaForm.data.provincia] || []).map((canton) => (
+                                        <option key={canton} value={canton}>
+                                            {canton}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
+                            {(ligaForm.errors.provincia || ligaForm.errors.canton) && (
+                                <p className="text-xs text-red-600">
+                                    {ligaForm.errors.provincia || ligaForm.errors.canton}
+                                </p>
+                            )}
 
                             <div className="max-w-xs">
                                 <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
@@ -358,10 +392,44 @@ export default function OnboardingIndex({ tenant, rutas }) {
                                             onChange={(e) => tcForm.setData('tipo_competicion', e.target.value)}
                                             className="w-full rounded-xl border-slate-300 text-sm"
                                         >
-                                            <option value="LIGA">Liga (todos contra todos)</option>
+                                            <option value="LIGA">Liga (Todos contra todos)</option>
+                                            <option value="GRUPOS_ELIMINACION">Grupos + Eliminación directa</option>
                                             <option value="ELIMINACION_DIRECTA">Eliminación directa</option>
                                         </select>
                                     </Campo>
+                                    {tcForm.data.tipo_competicion === 'GRUPOS_ELIMINACION' && (
+                                        <div className="sm:col-span-2 rounded-xl border border-sky-100 bg-sky-50/60 p-4 space-y-3">
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                                <Campo label="Cantidad de grupos *" error={tcForm.errors.cantidad_grupos}>
+                                                    <input
+                                                        type="number"
+                                                        min={2}
+                                                        max={26}
+                                                        value={tcForm.data.cantidad_grupos}
+                                                        onChange={(e) => tcForm.setData('cantidad_grupos', e.target.value)}
+                                                        className="w-full rounded-xl border-slate-300 text-sm"
+                                                        required
+                                                    />
+                                                </Campo>
+                                                <Campo label="Clasifican por grupo *" error={tcForm.errors.clasificados_por_grupo}>
+                                                    <input
+                                                        type="number"
+                                                        min={1}
+                                                        max={4}
+                                                        value={tcForm.data.clasificados_por_grupo}
+                                                        onChange={(e) => tcForm.setData('clasificados_por_grupo', e.target.value)}
+                                                        className="w-full rounded-xl border-slate-300 text-sm"
+                                                        required
+                                                    />
+                                                </Campo>
+                                            </div>
+                                            <p className={`text-xs ${llavesValidas ? 'text-slate-500' : 'text-amber-700 font-semibold'}`}>
+                                                {llavesValidas
+                                                    ? `Pasan ${equiposFaseFinal} equipos a la fase final.`
+                                                    : `Pasarían ${equiposFaseFinal || 0} equipos y las llaves necesitan 2, 4, 8 o 16. Ajusta grupos o clasificados.`}
+                                            </p>
+                                        </div>
+                                    )}
                                     <Campo label="Fecha de inicio *" error={tcForm.errors.fecha_inicio}>
                                         <input
                                             type="date"
