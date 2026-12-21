@@ -7,9 +7,9 @@ use App\Models\RegistroLigaPendiente;
 use App\Models\SuperAdmin\Plan;
 use App\Models\SuperAdmin\Tenant;
 use App\Models\User;
+use App\Services\RegistroLigaPinService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -32,15 +32,9 @@ class RegistroLigaPinTest extends TestCase
     {
         Mail::fake();
 
-        $this->post(route('registro-liga.store'), [
-            'name' => 'Nuevo Admin',
-            'nombre_liga' => 'Liga del Sur',
-            'email' => self::EMAIL,
-            'cedula' => $this->cedulaValidaEcuador('091234567'),
-            'telefono' => '0999999999',
-            'password' => 'Clave-Segura-2026',
-            'password_confirmation' => 'Clave-Segura-2026',
-        ])->assertSessionHasNoErrors()->assertRedirect(route('registro-liga.pin'));
+        $this->post(route('registro-liga.store'), ['email' => self::EMAIL])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('registro-liga.pin'));
 
         $pin = null;
         Mail::assertSent(PinRegistroLigaMail::class, function (PinRegistroLigaMail $m) use (&$pin) {
@@ -57,7 +51,24 @@ class RegistroLigaPinTest extends TestCase
         return $this->withSession(['registro_liga_email' => self::EMAIL]);
     }
 
-    public function test_el_registro_envia_un_pin_de_6_digitos_y_no_lo_guarda_en_claro(): void
+    private function conCorreoVerificado(): self
+    {
+        return $this->withSession([
+            'registro_liga_verificado' => ['email' => self::EMAIL, 'hasta' => now()->addMinutes(30)->timestamp],
+        ]);
+    }
+
+    private function datosLiga(array $extra = []): array
+    {
+        return array_merge([
+            'name' => 'Nuevo Admin',
+            'nombre_liga' => 'Liga del Sur',
+            'cedula' => $this->cedulaValidaEcuador('091234567'),
+            'telefono' => '0999999999',
+        ], $extra);
+    }
+
+    public function test_el_registro_pide_solo_el_correo_y_envia_un_pin_que_no_se_guarda_en_claro(): void
     {
         $pin = $this->iniciarRegistro();
 
@@ -66,24 +77,127 @@ class RegistroLigaPinTest extends TestCase
         $pendiente = RegistroLigaPendiente::query()->where('email', self::EMAIL)->firstOrFail();
         $this->assertNotSame($pin, $pendiente->pin_hash);
         $this->assertSame(64, strlen($pendiente->pin_hash));
-        $this->assertTrue($pendiente->expira_en->isFuture());
-        $this->assertSame('Liga del Sur', $pendiente->nombre_liga);
+        $this->assertTrue($pendiente->estaVigente());
+        $this->assertNull($pendiente->name);
     }
 
-    public function test_pin_correcto_crea_la_liga_inicia_sesion_y_conserva_la_contrasena(): void
+    public function test_el_registro_rechaza_un_correo_que_ya_tiene_cuenta(): void
+    {
+        User::factory()->create(['email' => self::EMAIL]);
+
+        $this->post(route('registro-liga.store'), ['email' => self::EMAIL])
+            ->assertSessionHasErrors('email');
+    }
+
+    public function test_emitir_siempre_escribe_expira_en_aunque_el_valor_sea_el_mismo_segundo(): void
+    {
+        // Regresión: en MySQL con ON UPDATE CURRENT_TIMESTAMP el PIN nacía vencido porque el
+        // UPDATE de emitir() omitía `expira_en` cuando coincidía con el valor recién guardado.
+        Mail::fake();
+        $this->travelTo(now()->startOfSecond());
+
+        $pendiente = RegistroLigaPendiente::query()->create([
+            'email' => self::EMAIL,
+            'expira_en' => now()->addMinutes(RegistroLigaPinService::VIGENCIA_MINUTOS),
+        ]);
+
+        $sql = [];
+        DB::listen(function ($q) use (&$sql) {
+            $sql[] = $q->sql;
+        });
+
+        app(RegistroLigaPinService::class)->emitir($pendiente);
+
+        $update = collect($sql)->first(fn ($s) => str_starts_with($s, 'update "registros_liga_pendientes"'));
+        $this->assertNotNull($update);
+        $this->assertStringContainsString('"expira_en"', $update);
+        $this->assertTrue($pendiente->fresh()->estaVigente());
+    }
+
+    public function test_pin_correcto_verifica_el_correo_y_lleva_al_formulario_de_la_liga(): void
     {
         $pin = $this->iniciarRegistro();
 
         $this->conSesion()
             ->post(route('registro-liga.verificar'), ['pin' => $pin])
+            ->assertRedirect(route('registro-liga.completar'));
+
+        // Todavía no hay cuenta: falta completar los datos.
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => self::EMAIL]);
+        $this->assertNotNull(RegistroLigaPendiente::query()->where('email', self::EMAIL)->value('consumido_en'));
+    }
+
+    public function test_el_pin_correcto_funciona_a_la_primera_aunque_se_pida_en_el_mismo_segundo(): void
+    {
+        Mail::fake();
+        $this->travelTo(now()->startOfSecond());
+
+        $this->post(route('registro-liga.store'), ['email' => self::EMAIL]);
+        $pin = null;
+        Mail::assertSent(PinRegistroLigaMail::class, function ($m) use (&$pin) {
+            $pin = $m->pin;
+
+            return true;
+        });
+
+        $this->conSesion()
+            ->post(route('registro-liga.verificar'), ['pin' => $pin])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('registro-liga.completar'));
+    }
+
+    public function test_el_formulario_de_la_liga_exige_el_correo_verificado(): void
+    {
+        $this->get(route('registro-liga.completar'))->assertRedirect(route('registro-liga.create'));
+        $this->post(route('registro-liga.completar.store'), $this->datosLiga())
+            ->assertRedirect(route('registro-liga.create'));
+
+        $this->assertDatabaseMissing('users', ['email' => self::EMAIL]);
+    }
+
+    public function test_el_formulario_de_la_liga_se_muestra_con_el_correo_verificado(): void
+    {
+        $this->conCorreoVerificado()
+            ->get(route('registro-liga.completar'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Auth/CompletarRegistroGoogle')
+                ->where('email', self::EMAIL)
+                ->where('via', 'correo'));
+    }
+
+    public function test_completar_crea_la_liga_inicia_sesion_y_va_al_onboarding(): void
+    {
+        $this->conCorreoVerificado()
+            ->post(route('registro-liga.completar.store'), $this->datosLiga())
+            ->assertSessionHasNoErrors()
             ->assertRedirect(route('tenant.onboarding.index'));
 
         $this->assertAuthenticated();
 
         $user = User::query()->where('email', self::EMAIL)->firstOrFail();
-        $this->assertTrue(Hash::check('Clave-Segura-2026', $user->password));
         $this->assertDatabaseHas('tenants', ['id' => $user->tenant_id, 'nombre' => 'Liga del Sur']);
-        $this->assertNotNull(RegistroLigaPendiente::query()->where('email', self::EMAIL)->value('consumido_en'));
+        $this->assertDatabaseMissing('registros_liga_pendientes', ['email' => self::EMAIL]);
+    }
+
+    public function test_completar_con_la_verificacion_vencida_vuelve_al_inicio(): void
+    {
+        $this->withSession([
+            'registro_liga_verificado' => ['email' => self::EMAIL, 'hasta' => now()->subMinute()->timestamp],
+        ])->post(route('registro-liga.completar.store'), $this->datosLiga())
+            ->assertRedirect(route('registro-liga.create'));
+
+        $this->assertDatabaseMissing('users', ['email' => self::EMAIL]);
+    }
+
+    public function test_completar_valida_la_cedula(): void
+    {
+        $this->conCorreoVerificado()
+            ->post(route('registro-liga.completar.store'), $this->datosLiga(['cedula' => '0912345678']))
+            ->assertSessionHasErrors('cedula');
+
+        $this->assertDatabaseMissing('users', ['email' => self::EMAIL]);
     }
 
     public function test_pin_incorrecto_suma_intentos_y_tras_cinco_bloquea_incluso_el_correcto(): void

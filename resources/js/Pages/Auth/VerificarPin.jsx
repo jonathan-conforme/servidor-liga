@@ -88,7 +88,7 @@ export default function VerificarPin({ email, vigenciaMinutos, segundosReenvio }
     };
 
     return (
-        <AuthShell titulo="Último pase" subtitulo="Confirma tu correo para crear tu liga." headTitle="Confirma tu correo — Liga Manager">
+        <AuthShell titulo="Confirma tu correo" subtitulo="Un paso antes de armar tu liga." headTitle="Confirma tu correo — Liga Manager">
             <Aviso>{flash?.success}</Aviso>
 
             <p className="text-center text-[15px] leading-relaxed text-slate-700">
@@ -130,7 +130,7 @@ export default function VerificarPin({ email, vigenciaMinutos, segundosReenvio }
 
                 <div className="mt-6">
                     <BotonNegro type="submit" procesando={procesando} disabled={pin.length < LARGO}>
-                        {procesando ? 'Verificando…' : 'Confirmar y crear mi liga'}
+                        {procesando ? 'Verificando…' : 'Confirmar código'}
                     </BotonNegro>
                 </div>
                 <p className="mt-3 text-center text-xs text-slate-500">

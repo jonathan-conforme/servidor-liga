@@ -3,15 +3,16 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\CompletarRegistroGoogleRequest;
 use App\Http\Requests\Auth\IniciarRegistroLigaRequest;
 use App\Models\RegistroLigaPendiente;
+use App\Models\User;
 use App\Services\RegistroLigaPinService;
 use App\Services\RegistroLigaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -21,34 +22,24 @@ class RegistroLigaController extends Controller
 {
     private const SESSION_EMAIL = 'registro_liga_email';
 
+    /** Correo ya confirmado con el código; permite llegar al formulario de la liga. */
+    private const SESSION_VERIFICADO = 'registro_liga_verificado';
+
+    private const VIGENCIA_VERIFICADO_MINUTOS = 30;
+
     public function create(): Response
     {
         return Inertia::render('Auth/RegistroLiga');
     }
 
-    /** Paso 1: guarda el registro pendiente y envía el PIN por correo. */
+    /** Paso 1: guarda el correo pendiente y envía el PIN. */
     public function store(IniciarRegistroLigaRequest $request, RegistroLigaPinService $pines): RedirectResponse
     {
-        $email = mb_strtolower($request->validated('email'));
-        $cedula = $request->validated('cedula');
-
-        // La cédula es única: si otro intento pendiente la usaba con otro correo, se descarta.
-        RegistroLigaPendiente::query()
-            ->where('cedula', $cedula)
-            ->where('email', '!=', $email)
-            ->delete();
+        $email = $request->validated('email');
 
         $pendiente = RegistroLigaPendiente::query()->updateOrCreate(
             ['email' => $email],
-            [
-                'name' => $request->validated('name'),
-                'cedula' => $cedula,
-                'telefono' => $request->validated('telefono') ?? null,
-                'nombre_liga' => $request->validated('nombre_liga'),
-                'password_hash' => Hash::make($request->validated('password')),
-                'expira_en' => now()->addMinutes(RegistroLigaPinService::VIGENCIA_MINUTOS),
-                'consumido_en' => null,
-            ]
+            ['consumido_en' => null]
         );
 
         try {
@@ -57,10 +48,11 @@ class RegistroLigaController extends Controller
             report($e);
 
             return back()
-                ->withInput($request->safe()->except(['password', 'password_confirmation']))
+                ->withInput()
                 ->withErrors(['email' => 'No pudimos enviar el código a tu correo. Inténtalo de nuevo en unos minutos.']);
         }
 
+        $request->session()->forget(self::SESSION_VERIFICADO);
         $request->session()->put(self::SESSION_EMAIL, $email);
 
         return redirect()->route('registro-liga.pin');
@@ -82,8 +74,8 @@ class RegistroLigaController extends Controller
         ]);
     }
 
-    /** Paso 3: valida el PIN, crea la liga y entra al onboarding. */
-    public function verificar(Request $request, RegistroLigaPinService $pines, RegistroLigaService $registroLigaService): RedirectResponse
+    /** Paso 3: valida el PIN. Si es correcto, el correo queda verificado y se pide el resto de los datos. */
+    public function verificar(Request $request, RegistroLigaPinService $pines): RedirectResponse
     {
         $request->validate(['pin' => ['required', 'digits:6']]);
 
@@ -93,7 +85,7 @@ class RegistroLigaController extends Controller
             return redirect()->route('registro-liga.create');
         }
 
-        $resultado = DB::transaction(function () use ($email, $request, $pines, $registroLigaService) {
+        $resultado = DB::transaction(function () use ($email, $request, $pines) {
             $pendiente = RegistroLigaPendiente::query()
                 ->where('email', $email)
                 ->lockForUpdate()
@@ -116,18 +108,10 @@ class RegistroLigaController extends Controller
                     : 'Demasiados intentos. Pide un código nuevo.'];
             }
 
-            $user = $registroLigaService->aprovisionar([
-                'name' => $pendiente->name,
-                'email' => $pendiente->email,
-                'cedula' => $pendiente->cedula,
-                'telefono' => $pendiente->telefono,
-                'nombre_liga' => $pendiente->nombre_liga ?: "Liga de {$pendiente->name}",
-                'password_hash' => $pendiente->password_hash,
-            ]);
-
+            // El código sirve una sola vez.
             $pendiente->update(['consumido_en' => now(), 'pin_hash' => null]);
 
-            return ['user' => $user];
+            return ['ok' => true];
         });
 
         if (isset($resultado['error'])) {
@@ -135,7 +119,61 @@ class RegistroLigaController extends Controller
         }
 
         $request->session()->forget(self::SESSION_EMAIL);
-        Auth::login($resultado['user']);
+        $request->session()->put(self::SESSION_VERIFICADO, [
+            'email' => $email,
+            'hasta' => now()->addMinutes(self::VIGENCIA_VERIFICADO_MINUTOS)->timestamp,
+        ]);
+
+        return redirect()->route('registro-liga.completar');
+    }
+
+    /** Paso 4: formulario de la liga (el mismo que tras entrar con Google). */
+    public function completar(Request $request): Response|RedirectResponse
+    {
+        $email = $this->emailVerificado($request);
+
+        if (! $email) {
+            return redirect()->route('registro-liga.create');
+        }
+
+        return Inertia::render('Auth/CompletarRegistroGoogle', [
+            'email' => $email,
+            'name' => '',
+            'via' => 'correo',
+            'accion' => route('registro-liga.completar.store'),
+        ]);
+    }
+
+    /** Paso 5: crea la liga, inicia sesión y entra al onboarding. */
+    public function guardarCompletar(
+        CompletarRegistroGoogleRequest $request,
+        RegistroLigaService $registroLigaService
+    ): RedirectResponse {
+        $email = $this->emailVerificado($request);
+
+        if (! $email) {
+            return redirect()->route('registro-liga.create');
+        }
+
+        // Pasó tiempo desde la verificación: otro registro pudo tomar el correo.
+        if (User::query()->where('email', $email)->exists()) {
+            $request->session()->forget(self::SESSION_VERIFICADO);
+
+            return redirect()->route('login')->withErrors(['email' => 'Este correo ya tiene una cuenta. Inicia sesión.']);
+        }
+
+        $user = $registroLigaService->aprovisionar([
+            'name' => $request->validated('name'),
+            'email' => $email,
+            'cedula' => $request->validated('cedula'),
+            'telefono' => $request->validated('telefono') ?? null,
+            'nombre_liga' => $request->validated('nombre_liga'),
+        ]);
+
+        RegistroLigaPendiente::query()->where('email', $email)->delete();
+        $request->session()->forget(self::SESSION_VERIFICADO);
+
+        Auth::login($user);
         $request->session()->regenerate();
 
         return redirect()->route('tenant.onboarding.index');
@@ -171,6 +209,19 @@ class RegistroLigaController extends Controller
         return $email
             ? RegistroLigaPendiente::query()->where('email', $email)->whereNull('consumido_en')->first()
             : null;
+    }
+
+    private function emailVerificado(Request $request): ?string
+    {
+        $dato = $request->session()->get(self::SESSION_VERIFICADO);
+
+        if (! is_array($dato) || ($dato['hasta'] ?? 0) < now()->timestamp) {
+            $request->session()->forget(self::SESSION_VERIFICADO);
+
+            return null;
+        }
+
+        return $dato['email'];
     }
 
     private function ocultarEmail(string $email): string

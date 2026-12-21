@@ -190,7 +190,9 @@ function Paso({ estado, titulo, detalle }) {
     );
 }
 
-export default function CompletarRegistroGoogle({ email = '', name = '' }) {
+export default function CompletarRegistroGoogle({ email = '', name = '', via = 'google', accion = null }) {
+    const esGoogle = via !== 'correo';
+
     const { data, setData, post, processing, errors, setError, clearErrors } = useForm({
         name,
         nombre_liga: '',
@@ -216,14 +218,14 @@ export default function CompletarRegistroGoogle({ email = '', name = '' }) {
             setError('cedula', 'Esta cédula no es válida. Revisa los 10 dígitos.');
             return;
         }
-        post(route('registro-liga.google.completar.store'));
+        post(accion || route('registro-liga.google.completar.store'));
     };
 
     const inicial = (data.name || email || 'L').trim().charAt(0).toUpperCase();
 
     return (
         <>
-            <Head title="Completar registro con Google — Liga Manager" />
+            <Head title={esGoogle ? 'Completar registro con Google — Liga Manager' : 'Completar registro — Liga Manager'} />
             <FontLoader />
 
             <Box
@@ -251,8 +253,14 @@ export default function CompletarRegistroGoogle({ email = '', name = '' }) {
                         <Stack spacing={3.5} sx={{ maxWidth: 480 }}>
                             <Box>
                                 <Chip
-                                    icon={<GoogleIcon sx={{ color: `${colors.grassSoft} !important` }} />}
-                                    label="Cuenta de Google verificada"
+                                    icon={
+                                        esGoogle ? (
+                                            <GoogleIcon sx={{ color: `${colors.grassSoft} !important` }} />
+                                        ) : (
+                                            <CheckCircleIcon sx={{ color: `${colors.grassSoft} !important` }} />
+                                        )
+                                    }
+                                    label={esGoogle ? 'Cuenta de Google verificada' : 'Correo verificado'}
                                     sx={{
                                         mb: 2,
                                         fontWeight: 600,
@@ -286,7 +294,7 @@ export default function CompletarRegistroGoogle({ email = '', name = '' }) {
                             <Stack spacing={2}>
                                 <Paso
                                     estado="hecho"
-                                    titulo="Correo confirmado por Google"
+                                    titulo={esGoogle ? 'Correo confirmado por Google' : 'Correo confirmado con tu código'}
                                     detalle="Sin contraseñas extra que recordar."
                                 />
                                 <Paso
@@ -573,7 +581,7 @@ export default function CompletarRegistroGoogle({ email = '', name = '' }) {
                         </Box>
 
                         <Typography variant="body2" color={colors.muted} textAlign="center" mt={3}>
-                            ¿Te equivocaste de cuenta?{' '}
+                            {esGoogle ? '¿Te equivocaste de cuenta?' : '¿Quieres usar otro correo?'}{' '}
                             <Typography
                                 component={Link}
                                 href={route('registro-liga.create')}

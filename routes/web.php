@@ -56,6 +56,11 @@ Route::middleware('guest')->group(function () {
     Route::post('/registro-liga/verificar', [RegistroLigaController::class, 'verificar'])
         ->middleware('throttle:10,1')
         ->name('registro-liga.verificar');
+    Route::get('/registro-liga/completar', [RegistroLigaController::class, 'completar'])
+        ->name('registro-liga.completar');
+    Route::post('/registro-liga/completar', [RegistroLigaController::class, 'guardarCompletar'])
+        ->middleware('throttle:10,1')
+        ->name('registro-liga.completar.store');
     Route::post('/registro-liga/reenviar', [RegistroLigaController::class, 'reenviar'])
         ->middleware('throttle:5,1')
         ->name('registro-liga.reenviar');

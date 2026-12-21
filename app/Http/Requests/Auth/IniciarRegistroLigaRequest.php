@@ -2,10 +2,9 @@
 
 namespace App\Http\Requests\Auth;
 
-use App\Rules\CedulaEcuadorRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rules\Password;
 
+/** Paso 1 del registro por correo: solo el correo. Lo demás se pide después de verificarlo. */
 class IniciarRegistroLigaRequest extends FormRequest
 {
     public function authorize(): bool
@@ -13,15 +12,26 @@ class IniciarRegistroLigaRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('email'))) {
+            $this->merge(['email' => mb_strtolower(trim($this->input('email')))]);
+        }
+    }
+
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:120'],
-            'nombre_liga' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'string', 'email', 'max:180', 'unique:users,email'],
-            'cedula' => ['required', 'string', 'digits:10', 'unique:users,cedula', new CedulaEcuadorRule()],
-            'telefono' => ['nullable', 'string', 'max:20'],
-            'password' => ['required', 'confirmed', Password::defaults()],
+            'email' => ['required', 'string', 'email:rfc', 'max:180', 'unique:users,email'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'email.required' => 'Escribe tu correo electrónico.',
+            'email.email' => 'Escribe un correo electrónico válido.',
+            'email.unique' => 'Este correo ya tiene una cuenta. Inicia sesión.',
         ];
     }
 }
