@@ -7,11 +7,13 @@ use App\Http\Requests\Auth\IniciarRegistroLigaRequest;
 use App\Models\RegistroLigaPendiente;
 use App\Services\RegistroLigaPinService;
 use App\Services\RegistroLigaService;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,23 +31,29 @@ class RegistroLigaController extends Controller
     /** Paso 1: guarda el registro pendiente y envía el PIN por correo. */
     public function store(IniciarRegistroLigaRequest $request, RegistroLigaPinService $pines): RedirectResponse
     {
-        $email = mb_strtolower($request->validated('email'));
-        $cedula = $request->validated('cedula');
+        $validated = $request->validated();
+        $email = mb_strtolower(trim($validated['email']));
+        $cedula = $validated['cedula'] ?? null;
 
-        // La cédula es única: si otro intento pendiente la usaba con otro correo, se descarta.
-        RegistroLigaPendiente::query()
-            ->where('cedula', $cedula)
-            ->where('email', '!=', $email)
-            ->delete();
+        // Solo limpia otros pendientes si realmente se envió una cédula no nula.
+        if ($cedula !== null && $cedula !== '') {
+            RegistroLigaPendiente::query()
+                ->where('cedula', $cedula)
+                ->where('email', '!=', $email)
+                ->delete();
+        }
 
         $pendiente = RegistroLigaPendiente::query()->updateOrCreate(
             ['email' => $email],
             [
-                'name' => $request->validated('name'),
+                'name' => $validated['name'],
                 'cedula' => $cedula,
-                'telefono' => $request->validated('telefono') ?? null,
-                'nombre_liga' => $request->validated('nombre_liga'),
-                'password_hash' => Hash::make($request->validated('password')),
+                'telefono' => $validated['telefono'] ?? null,
+                'nombre_liga' => $validated['nombre_liga'] ?? null,
+                'password_hash' => isset($validated['password'])
+                    ? Hash::make($validated['password'])
+                    : Hash::make(Str::random(40)),
+                'intentos' => 0,
                 'expira_en' => now()->addMinutes(RegistroLigaPinService::VIGENCIA_MINUTOS),
                 'consumido_en' => null,
             ]
@@ -83,8 +91,11 @@ class RegistroLigaController extends Controller
     }
 
     /** Paso 3: valida el PIN, crea la liga y entra al onboarding. */
-    public function verificar(Request $request, RegistroLigaPinService $pines, RegistroLigaService $registroLigaService): RedirectResponse
-    {
+    public function verificar(
+        Request $request,
+        RegistroLigaPinService $pines,
+        RegistroLigaService $registroLigaService
+    ): RedirectResponse {
         $request->validate(['pin' => ['required', 'digits:6']]);
 
         $email = $request->session()->get(self::SESSION_EMAIL);
@@ -93,9 +104,20 @@ class RegistroLigaController extends Controller
             return redirect()->route('registro-liga.create');
         }
 
-        $resultado = DB::transaction(function () use ($email, $request, $pines, $registroLigaService) {
+        $emailNormalizado = mb_strtolower(trim((string) $email));
+        $throttleKey = 'registro-pin-verificar:'.$emailNormalizado;
+
+        if (RateLimiter::tooManyAttempts($throttleKey, RegistroLigaPinService::MAX_INTENTOS)) {
+            $segundos = RateLimiter::availableIn($throttleKey);
+
+            return back()->withErrors([
+                'pin' => "Demasiados intentos. Espera {$segundos} s o pide un código nuevo.",
+            ]);
+        }
+
+        $resultado = DB::transaction(function () use ($emailNormalizado, $request, $pines, $registroLigaService, $throttleKey) {
             $pendiente = RegistroLigaPendiente::query()
-                ->where('email', $email)
+                ->where('email', $emailNormalizado)
                 ->lockForUpdate()
                 ->first();
 
@@ -107,13 +129,16 @@ class RegistroLigaController extends Controller
                 return ['error' => 'Demasiados intentos. Pide un código nuevo.'];
             }
 
-            if (! $pines->coincide($pendiente, $request->input('pin'))) {
+            if (! $pines->coincide($pendiente, (string) $request->input('pin'))) {
+                RateLimiter::hit($throttleKey, 60);
                 $pendiente->increment('intentos');
                 $restantes = max(0, RegistroLigaPinService::MAX_INTENTOS - $pendiente->intentos);
 
-                return ['error' => $restantes > 0
-                    ? "Código incorrecto. Te quedan {$restantes} intentos."
-                    : 'Demasiados intentos. Pide un código nuevo.'];
+                return [
+                    'error' => $restantes > 0
+                        ? "Código incorrecto. Te quedan {$restantes} intentos."
+                        : 'Demasiados intentos. Pide un código nuevo.',
+                ];
             }
 
             $user = $registroLigaService->aprovisionar([
@@ -126,6 +151,7 @@ class RegistroLigaController extends Controller
             ]);
 
             $pendiente->update(['consumido_en' => now(), 'pin_hash' => null]);
+            RateLimiter::clear($throttleKey);
 
             return ['user' => $user];
         });
@@ -149,12 +175,26 @@ class RegistroLigaController extends Controller
             return redirect()->route('registro-liga.create');
         }
 
+        $emailNormalizado = mb_strtolower(trim((string) $pendiente->email));
+        $resendKey = 'registro-pin-reenviar:'.$emailNormalizado;
+
+        if (RateLimiter::tooManyAttempts($resendKey, 3)) {
+            $segundos = RateLimiter::availableIn($resendKey);
+
+            return back()->withErrors([
+                'pin' => "Límite de reenvíos alcanzado. Espera {$segundos} s.",
+            ]);
+        }
+
         if ($pines->segundosParaReenvio($pendiente) > 0) {
             return back()->withErrors(['pin' => 'Espera unos segundos antes de pedir otro código.']);
         }
 
+        RateLimiter::hit($resendKey, 900);
+
         try {
             $pines->emitir($pendiente);
+            RateLimiter::clear('registro-pin-verificar:'.$emailNormalizado);
         } catch (Throwable $e) {
             report($e);
 
