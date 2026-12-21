@@ -45,18 +45,6 @@ class Tenant extends Model
         return '#'.$hex;
     }
 
-    /** Convierte #abc en #aabbcc y deja el color en minúsculas. */
-    public static function normalizarColor(string $color): string
-    {
-        $hex = strtolower(ltrim($color, '#'));
-
-        if (strlen($hex) === 3) {
-            $hex = $hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2];
-        }
-
-        return '#'.$hex;
-    }
-
     public function users()
     {
         return $this->hasMany(User::class);
