@@ -38,7 +38,7 @@ class GoogleAuthController extends Controller
             Auth::login($usuario);
             $request->session()->regenerate();
 
-            return redirect()->intended(route('dashboard'));
+            return redirect()->intended($usuario->homeRoute());
         }
 
         $request->session()->put('google_registro_pendiente', [

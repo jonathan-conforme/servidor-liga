@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\LoginCodigoController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -21,6 +22,19 @@ Route::middleware('guest')->group(function () {
         ->name('login');
 
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
+
+    // Entrar con el correo: código de 6 dígitos, sin contraseña
+    Route::post('login/codigo', [LoginCodigoController::class, 'solicitar'])
+        ->middleware('throttle:6,1')
+        ->name('login.codigo.solicitar');
+    Route::post('login/codigo/verificar', [LoginCodigoController::class, 'verificar'])
+        ->middleware('throttle:10,1')
+        ->name('login.codigo.verificar');
+    Route::post('login/codigo/reenviar', [LoginCodigoController::class, 'reenviar'])
+        ->middleware('throttle:6,1')
+        ->name('login.codigo.reenviar');
+    Route::post('login/codigo/cambiar', [LoginCodigoController::class, 'cambiarCorreo'])
+        ->name('login.codigo.cambiar');
 
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');
