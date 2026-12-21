@@ -29,6 +29,9 @@ class User extends Authenticatable
         'telefono',
         'activo',
         'tenant_id',
+        'terminos_aceptados_en',
+        'acepta_novedades',
+        'bienvenida_completada_en',
     ];
 
     /**
@@ -50,6 +53,9 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'terminos_aceptados_en' => 'datetime',
+            'bienvenida_completada_en' => 'datetime',
+            'acepta_novedades' => 'boolean',
             'password' => 'hashed',
              'activo' => 'boolean',
         ];

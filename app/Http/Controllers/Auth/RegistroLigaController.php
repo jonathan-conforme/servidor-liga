@@ -30,21 +30,15 @@ class RegistroLigaController extends Controller
     public function store(IniciarRegistroLigaRequest $request, RegistroLigaPinService $pines): RedirectResponse
     {
         $email = mb_strtolower($request->validated('email'));
-        $cedula = $request->validated('cedula');
-
-        // La cédula es única: si otro intento pendiente la usaba con otro correo, se descarta.
-        RegistroLigaPendiente::query()
-            ->where('cedula', $cedula)
-            ->where('email', '!=', $email)
-            ->delete();
 
         $pendiente = RegistroLigaPendiente::query()->updateOrCreate(
             ['email' => $email],
             [
                 'name' => $request->validated('name'),
-                'cedula' => $cedula,
-                'telefono' => $request->validated('telefono') ?? null,
-                'nombre_liga' => $request->validated('nombre_liga'),
+                // La cédula y el nombre de la liga se piden después, dentro de la guía de inicio.
+                'cedula' => null,
+                'telefono' => null,
+                'nombre_liga' => null,
                 'password_hash' => Hash::make($request->validated('password')),
                 'expira_en' => now()->addMinutes(RegistroLigaPinService::VIGENCIA_MINUTOS),
                 'consumido_en' => null,

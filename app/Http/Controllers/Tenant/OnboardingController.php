@@ -17,6 +17,10 @@ class OnboardingController extends Controller
 {
     public function index(Request $request): Response|RedirectResponse
     {
+        if ($request->user()->bienvenida_completada_en === null) {
+            return redirect()->route('tenant.bienvenida.show');
+        }
+
         $tenant = Tenant::query()->findOrFail($request->user()->tenant_id);
         $estado = $tenant->onboarding_estado ?? [];
 

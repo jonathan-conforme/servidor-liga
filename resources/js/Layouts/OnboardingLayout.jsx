@@ -80,53 +80,34 @@ export default function OnboardingLayout({ currentStep, onSelectStep, tenant, co
                 </div>
             </header>
 
-            <div className="bg-white border-b border-slate-200/80 px-4 py-3.5 overflow-x-auto">
-                <div className="max-w-4xl mx-auto flex items-center justify-between min-w-[560px]">
-                    {STEPS.map((s, idx) => {
-                        const isCompleted = currentStep > s.id;
-                        const isCurrent = currentStep === s.id;
+            <nav className="bg-white border-b border-slate-200/80 px-4 py-3" aria-label="Progreso de configuración">
+                <div className="max-w-4xl mx-auto flex items-center gap-1.5">
+                    {STEPS.map((s) => {
+                        const hecho = currentStep > s.id;
+                        const actual = currentStep === s.id;
                         return (
-                            <div key={s.id} className="flex items-center flex-1 last:flex-none">
-                                <button
-                                    type="button"
-                                    onClick={() => onSelectStep(s.id)}
-                                    className="flex items-center gap-2 group focus:outline-none cursor-pointer"
-                                >
-                                    <div
-                                        className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold transition-all ${
-                                            isCompleted
-                                                ? 'bg-emerald-500 text-white'
-                                                : isCurrent
-                                                ? 'bg-indigo-600 text-white ring-4 ring-indigo-100'
-                                                : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200'
-                                        }`}
-                                    >
-                                        {isCompleted ? '✓' : s.id}
-                                    </div>
-                                    <span
-                                        className={`text-xs font-bold ${
-                                            isCurrent
-                                                ? 'text-indigo-700'
-                                                : isCompleted
-                                                ? 'text-slate-700'
-                                                : 'text-slate-400'
-                                        }`}
-                                    >
-                                        {s.title}
-                                    </span>
-                                </button>
-                                {idx < STEPS.length - 1 && (
-                                    <div
-                                        className={`flex-1 h-0.5 mx-3 ${
-                                            isCompleted ? 'bg-emerald-400' : 'bg-slate-200'
-                                        }`}
-                                    />
-                                )}
-                            </div>
+                            <button
+                                key={s.id}
+                                type="button"
+                                onClick={() => onSelectStep(s.id)}
+                                aria-label={`Paso ${s.id}: ${s.title}`}
+                                aria-current={actual ? 'step' : undefined}
+                                className="group flex-1 py-2 cursor-pointer focus:outline-none"
+                            >
+                                <span
+                                    className={`block h-1.5 rounded-full transition-colors ${
+                                        hecho
+                                            ? 'bg-emerald-500'
+                                            : actual
+                                            ? 'bg-indigo-600'
+                                            : 'bg-slate-200 group-hover:bg-slate-300'
+                                    }`}
+                                />
+                            </button>
                         );
                     })}
                 </div>
-            </div>
+            </nav>
 
             <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8">
                 {flash?.success && (

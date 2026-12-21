@@ -34,10 +34,7 @@ class RegistroLigaPinTest extends TestCase
 
         $this->post(route('registro-liga.store'), [
             'name' => 'Nuevo Admin',
-            'nombre_liga' => 'Liga del Sur',
             'email' => self::EMAIL,
-            'cedula' => $this->cedulaValidaEcuador('091234567'),
-            'telefono' => '0999999999',
             'password' => 'Clave-Segura-2026',
             'password_confirmation' => 'Clave-Segura-2026',
         ])->assertSessionHasNoErrors()->assertRedirect(route('registro-liga.pin'));
@@ -67,7 +64,7 @@ class RegistroLigaPinTest extends TestCase
         $this->assertNotSame($pin, $pendiente->pin_hash);
         $this->assertSame(64, strlen($pendiente->pin_hash));
         $this->assertTrue($pendiente->expira_en->isFuture());
-        $this->assertSame('Liga del Sur', $pendiente->nombre_liga);
+        $this->assertNull($pendiente->cedula);
     }
 
     public function test_pin_correcto_crea_la_liga_inicia_sesion_y_conserva_la_contrasena(): void
@@ -82,7 +79,7 @@ class RegistroLigaPinTest extends TestCase
 
         $user = User::query()->where('email', self::EMAIL)->firstOrFail();
         $this->assertTrue(Hash::check('Clave-Segura-2026', $user->password));
-        $this->assertDatabaseHas('tenants', ['id' => $user->tenant_id, 'nombre' => 'Liga del Sur']);
+        $this->assertDatabaseHas('tenants', ['id' => $user->tenant_id, 'nombre' => 'Liga de Nuevo Admin']);
         $this->assertNotNull(RegistroLigaPendiente::query()->where('email', self::EMAIL)->value('consumido_en'));
     }
 

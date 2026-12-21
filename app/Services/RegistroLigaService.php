@@ -18,9 +18,9 @@ class RegistroLigaService
      * @param  array{
      *     name: string,
      *     email: string,
-     *     cedula: string,
+     *     cedula?: ?string,
      *     telefono?: ?string,
-     *     nombre_liga: string,
+     *     nombre_liga?: ?string,
      *     password?: ?string,
      *     password_hash?: ?string,
      *     google_id?: ?string
@@ -39,15 +39,18 @@ class RegistroLigaService
                 throw new RuntimeException('No hay un Plan Gratis activo configurado.');
             }
 
-            $slugBase = Str::slug($datos['nombre_liga']) ?: 'liga';
+            // Si aún no eligió el nombre de su liga, arranca con uno provisional que edita en la guía.
+            $nombreLiga = trim((string) ($datos['nombre_liga'] ?? '')) ?: 'Liga de '.$datos['name'];
+
+            $slugBase = Str::slug($nombreLiga) ?: 'liga';
             $slug = $this->generarSlugUnico($slugBase);
 
             $tenant = Tenant::query()->create([
-                'nombre' => $datos['nombre_liga'],
+                'nombre' => $nombreLiga,
                 'slug' => $slug,
                 'subdominio' => $slug,
                 'email' => $datos['email'],
-                'cedula' => $datos['cedula'],
+                'cedula' => $datos['cedula'] ?? null,
                 'administrador' => $datos['name'],
                 'activo' => true,
                 'onboarding_estado' => [
@@ -61,7 +64,7 @@ class RegistroLigaService
             $user = User::query()->create([
                 'name' => $datos['name'],
                 'email' => $datos['email'],
-                'cedula' => $datos['cedula'],
+                'cedula' => $datos['cedula'] ?? null,
                 'telefono' => $datos['telefono'] ?? null,
                 'password' => $datos['password_hash']
                     ?? (isset($datos['password'])

@@ -22,6 +22,7 @@ use App\Http\Controllers\Tenant\InscripcionController;
 use App\Http\Controllers\Tenant\JornadaController;
 use App\Http\Controllers\Tenant\JugadorController;
 use App\Http\Controllers\Tenant\NoticiaController;
+use App\Http\Controllers\Tenant\BienvenidaController;
 use App\Http\Controllers\Tenant\OnboardingController;
 use App\Http\Controllers\Tenant\PartidoArbitroController;
 use App\Http\Controllers\Tenant\PartidoController;
@@ -183,7 +184,10 @@ Route::middleware(['auth', 'role:Administrador Liga|Editor|Operador'])
         Route::get('configuracion', [ConfiguracionController::class, 'index'])->name('configuracion.index');
         Route::post('configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');
 
-        //
+        // BIENVENIDA (términos, plan y nombre): una sola vez, antes de la guía de inicio
+        Route::get('/bienvenida', [BienvenidaController::class, 'show'])->name('bienvenida.show');
+        Route::post('/bienvenida', [BienvenidaController::class, 'store'])->name('bienvenida.store');
+
         Route::get('/onboarding', [OnboardingController::class, 'index'])
             ->name('onboarding.index');
         Route::post('/onboarding/completar', [OnboardingController::class, 'completar'])

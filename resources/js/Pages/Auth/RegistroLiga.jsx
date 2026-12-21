@@ -6,15 +6,11 @@ import AuthShell, {
     CampoPill,
     Separador,
 } from '@/Components/Auth/AuthShell';
-import { cedulaEcuatorianaValida } from '@/Components/Auth/FootballAuthKit';
 
 export default function RegistroLiga() {
     const { data, setData, post, processing, errors } = useForm({
         name: '',
-        nombre_liga: '',
         email: '',
-        cedula: '',
-        telefono: '',
         password: '',
         password_confirmation: '',
     });
@@ -24,11 +20,6 @@ export default function RegistroLiga() {
         post(route('registro-liga.store'));
     };
 
-    const soloDigitos = (campo, max) => (e) =>
-        setData(campo, e.target.value.replace(/\D/g, '').slice(0, max));
-
-    const cedulaMal = data.cedula.length === 10 && !cedulaEcuatorianaValida(data.cedula);
-
     return (
         <AuthShell titulo="Crea tu liga" subtitulo="Plan Gratis de 15 días, sin tarjeta." headTitle="Crear mi liga — Liga Manager">
             <BotonGoogle href={route('auth.google')}>Registrarme con Google</BotonGoogle>
@@ -36,13 +27,6 @@ export default function RegistroLiga() {
             <Separador>o con tu correo</Separador>
 
             <form onSubmit={enviar} noValidate className="space-y-3">
-                <CampoPill
-                    type="text"
-                    value={data.nombre_liga}
-                    onChange={(e) => setData('nombre_liga', e.target.value)}
-                    placeholder="Nombre de tu liga"
-                    error={errors.nombre_liga}
-                />
                 <CampoPill
                     type="text"
                     value={data.name}
@@ -60,25 +44,6 @@ export default function RegistroLiga() {
                     autoCapitalize="none"
                     error={errors.email}
                 />
-                <div className="grid grid-cols-2 gap-2">
-                    <CampoPill
-                        type="text"
-                        inputMode="numeric"
-                        value={data.cedula}
-                        onChange={soloDigitos('cedula', 10)}
-                        placeholder="Cédula"
-                        error={errors.cedula || (cedulaMal ? 'Revisa tu cédula' : null)}
-                    />
-                    <CampoPill
-                        type="tel"
-                        inputMode="numeric"
-                        value={data.telefono}
-                        onChange={soloDigitos('telefono', 10)}
-                        placeholder="Celular"
-                        autoComplete="tel"
-                        error={errors.telefono}
-                    />
-                </div>
                 <CampoClave
                     value={data.password}
                     onChange={(e) => setData('password', e.target.value)}

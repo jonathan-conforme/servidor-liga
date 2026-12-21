@@ -41,13 +41,19 @@ class GoogleAuthController extends Controller
             return redirect()->intended($usuario->homeRoute());
         }
 
-        $request->session()->put('google_registro_pendiente', [
-            'google_id' => $googleUser->getId(),
-            'email' => $email,
+        // Cuenta nueva: se crea al instante con lo que da Google; el resto se pide en la guía de inicio.
+        $nuevo = app(RegistroLigaService::class)->aprovisionar([
             'name' => $googleUser->getName() ?: 'Administrador Liga',
+            'email' => $email,
+            'google_id' => $googleUser->getId(),
         ]);
 
-        return redirect()->route('registro-liga.google.completar');
+        $nuevo->forceFill(['email_verified_at' => now()])->save();
+
+        Auth::login($nuevo);
+        $request->session()->regenerate();
+
+        return redirect()->route('tenant.onboarding.index');
     }
 
     public function mostrarCompletar(Request $request): Response|RedirectResponse
