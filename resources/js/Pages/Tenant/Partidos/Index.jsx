@@ -19,7 +19,7 @@ import Card from '@mui/material/Card';
 import IconButton from '@mui/material/IconButton';
 import Alert from '@mui/material/Alert';
 import Tooltip from '@mui/material/Tooltip';
-import AutoRenewIcon from '@mui/icons-material/AutoRenew';
+import AutoRenewIcon from '@mui/icons-material/Autorenew';
 import EditIcon from '@mui/icons-material/Edit';
 import SportsScoreIcon from '@mui/icons-material/SportsScore';
 import EventIcon from '@mui/icons-material/Event';
