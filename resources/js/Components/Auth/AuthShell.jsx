@@ -63,19 +63,73 @@ function FranjasEcuador() {
     );
 }
 
+/* Iconos de línea (sin emojis): heredan el color con currentColor */
+function Icono({ children, className = 'h-6 w-6' }) {
+    return (
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={className}
+            aria-hidden="true"
+        >
+            {children}
+        </svg>
+    );
+}
+
+function IconoTrofeo(props) {
+    return (
+        <Icono {...props}>
+            <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" />
+            <path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" />
+        </Icono>
+    );
+}
+
+function IconoRayo(props) {
+    return (
+        <Icono {...props}>
+            <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />
+        </Icono>
+    );
+}
+
+function IconoHinchada(props) {
+    return (
+        <Icono {...props}>
+            <circle cx="9" cy="8" r="3.2" />
+            <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" />
+            <path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.4c1.9.8 3 2.6 3 5.6" />
+        </Icono>
+    );
+}
+
+function IconoUbicacion(props) {
+    return (
+        <Icono {...props}>
+            <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z" />
+            <circle cx="12" cy="9.5" r="2.5" />
+        </Icono>
+    );
+}
+
 const PUNTOS = [
     {
-        icon: '🏆',
+        Icono: IconoTrofeo,
         titulo: 'Tablas, goleadores y fixture',
         descripcion: 'Toda la información de tu torneo.',
     },
     {
-        icon: '⚡',
+        Icono: IconoRayo,
         titulo: 'Panel en vivo con alertas',
         descripcion: 'Tu liga y tus equipos al instante.',
     },
     {
-        icon: '👥',
+        Icono: IconoHinchada,
         titulo: 'Portal público para la hinchada',
         descripcion: 'Comparte resultados y posiciones.',
     },
@@ -84,7 +138,7 @@ const PUNTOS = [
 function PanelCancha() {
     return (
         <aside
-            className="relative hidden min-h-dvh overflow-hidden bg-[#071B3A] text-white lg:flex lg:flex-col lg:justify-between lg:p-10 xl:p-14"
+            className="relative hidden overflow-hidden bg-[#071B3A] text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:justify-between lg:gap-8 lg:px-10 lg:py-12 xl:px-14 xl:py-14"
         >
             <div
                 className="absolute inset-0 bg-cover bg-center"
@@ -119,7 +173,7 @@ function PanelCancha() {
                 </div>
 
                 <h2
-                    className="text-6xl font-extrabold uppercase leading-[0.91] tracking-tight xl:text-7xl"
+                    className="text-5xl font-extrabold uppercase leading-[0.92] tracking-tight xl:text-6xl 2xl:text-[4rem]"
                     style={{ fontFamily: fontTitulo }}
                 >
                     TU LIGA
@@ -130,16 +184,16 @@ function PanelCancha() {
                     </span>
                 </h2>
 
-                <p className="mt-5 max-w-sm text-lg leading-relaxed text-blue-50">
+                <p className="mt-4 max-w-sm text-base leading-relaxed text-blue-50 xl:text-lg">
                     Organiza, administra y vive el fútbol en un solo lugar.
                     Todo el campeonato bajo tu control.
                 </p>
 
-                <div className="mt-8 space-y-5">
+                <div className="mt-7 space-y-4 [@media(max-height:780px)]:hidden">
                     {PUNTOS.map((p) => (
                         <div key={p.titulo} className="flex items-center gap-4">
-                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-yellow-400/50 bg-yellow-400/10 text-xl">
-                                {p.icon}
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-yellow-400/50 bg-yellow-400/10 text-yellow-300">
+                                <p.Icono className="h-6 w-6" />
                             </div>
 
                             <div>
@@ -154,8 +208,8 @@ function PanelCancha() {
                     ))}
                 </div>
 
-                <div className="mt-8 inline-flex items-center gap-3 rounded-full border border-white/20 bg-black/20 px-4 py-2 backdrop-blur-sm">
-                    <span className="text-xl">🇪🇨</span>
+                <div className="mt-7 inline-flex items-center gap-3 rounded-full border border-white/20 bg-black/20 px-4 py-2 backdrop-blur-sm">
+                    <IconoUbicacion className="h-5 w-5 text-yellow-300" />
                     <span className="text-sm font-semibold text-white">
                         Hecho en Ecuador para el fútbol de barrio
                     </span>
