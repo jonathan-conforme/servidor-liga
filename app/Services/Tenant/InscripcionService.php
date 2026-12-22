@@ -25,7 +25,6 @@ class InscripcionService
                     $tenantId,
                     'max_categorias',
                     fn () => $enTorneo()->distinct()->count('categoria_id'),
-                    'equipo_id',
                     'Tu plan permite :max categoría(s) por torneo.',
                 );
             }
@@ -34,7 +33,6 @@ class InscripcionService
                 $tenantId,
                 'max_equipos_categoria',
                 fn () => $enTorneo()->where('categoria_id', $data['categoria_id'])->count(),
-                'equipo_id',
                 'Tu plan permite :max equipos por categoría.',
             );
 
@@ -104,7 +102,7 @@ class InscripcionService
             $actuales = EquipoTorneoJugador::where('equipo_torneo_id', $equipoTorneoId)->count();
 
             if ($maximo !== null && count($idsSeleccionados) > max($maximo, $actuales)) {
-                PlanLimitesService::rechazar('jugadores', "Tu plan permite {$maximo} jugadores por plantilla.");
+                PlanLimitesService::rechazar("Tu plan permite {$maximo} jugadores por plantilla.");
             }
 
             // 3. GUARDAR PLANTILLA

@@ -21,7 +21,7 @@ class StoreTorneoRequest extends FormRequest
     {
         return array_merge([
             'nombre' => ['required', 'string', 'max:255',
-                Rule::unique('torneos')->where('tenant_id', auth()->user()->tenant_id)],
+                Rule::unique('torneos')->where('tenant_id', auth()->user()->tenant_id)->whereNull('deleted_at')],
             'anio'         => ['required', 'integer', 'digits:4', 'min:2024'],
             'fecha_inicio' => ['required', 'date'],
             'fecha_fin'    => ['nullable', 'date', 'after_or_equal:fecha_inicio'],

@@ -25,7 +25,7 @@ class UpdateTorneoRequest extends FormRequest
 {
     return array_merge([
         'nombre' => ['required', 'string', 'max:255',
-            Rule::unique('torneos')->where('tenant_id', auth()->user()->tenant_id)
+            Rule::unique('torneos')->where('tenant_id', auth()->user()->tenant_id)->whereNull('deleted_at')
                 ->ignore($this->route('torneo'))],
         'anio'         => ['required', 'integer', 'digits:4', 'min:2024'],
         'fecha_inicio' => ['required', 'date'],

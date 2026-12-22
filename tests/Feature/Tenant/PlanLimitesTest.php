@@ -8,6 +8,7 @@ use App\Models\SuperAdmin\Suscripcion;
 use App\Models\SuperAdmin\Tenant;
 use App\Models\Tenant\Categoria;
 use App\Models\Tenant\Equipo;
+use App\Models\Tenant\Torneo;
 use App\Models\User;
 use App\Services\SuperAdmin\PagoService;
 use App\Services\SuperAdmin\PlanService;
@@ -16,6 +17,7 @@ use App\Services\Tenant\TorneoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -81,6 +83,26 @@ class PlanLimitesTest extends TestCase
 
         $primero->update(['estado' => 'FINALIZADO']);
         $this->assertNotNull($this->torneo('Relámpago 2'));
+    }
+
+    public function test_el_limite_avisa_con_toast_y_borrar_el_torneo_libera_el_cupo(): void
+    {
+        Role::create(['name' => 'Administrador Liga']);
+        auth()->user()->assignRole('Administrador Liga');
+        Permission::create(['name' => 'torneos.editar']);
+        auth()->user()->givePermissionTo('torneos.editar');
+        $datos = ['nombre' => 'Relámpago', 'anio' => 2026, 'fecha_inicio' => '2026-12-26', 'tipo_competicion' => 'LIGA'];
+
+        $this->post(route('tenant.torneos.store'), $datos)->assertSessionHas('success');
+        $this->post(route('tenant.torneos.store'), ['nombre' => 'Otro'] + $datos)
+            ->assertSessionHas('error')
+            ->assertSessionHasErrors('plan');
+
+        Torneo::first()->delete();
+
+        // Mismo nombre que el borrado: debe permitirse
+        $this->post(route('tenant.torneos.store'), $datos)->assertSessionHasNoErrors();
+        $this->assertSame(1, Torneo::count());
     }
 
     public function test_limita_equipos_por_categoria_y_categorias_por_torneo(): void

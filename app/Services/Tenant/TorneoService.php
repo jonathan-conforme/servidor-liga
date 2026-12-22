@@ -54,7 +54,6 @@ class TorneoService
             $tenantId,
             'max_torneos',
             fn () => Torneo::where('tenant_id', $tenantId)->where('estado', '!=', 'FINALIZADO')->count(),
-            'nombre',
             'Tu plan permite :max torneo(s) activo(s).',
         );
     }

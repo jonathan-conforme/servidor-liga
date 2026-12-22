@@ -28,19 +28,24 @@ class PlanLimitesService
      *
      * @param  callable(): int  $usados
      */
-    public static function verificar(int $tenantId, string $limite, callable $usados, string $campo, string $mensaje): void
+    public static function verificar(int $tenantId, string $limite, callable $usados, string $mensaje): void
     {
         Tenant::lockForUpdate()->find($tenantId);
 
         $maximo = self::plan($tenantId)?->{$limite};
 
         if ($maximo !== null && $usados() >= $maximo) {
-            self::rechazar($campo, str_replace(':max', (string) $maximo, $mensaje));
+            self::rechazar(str_replace(':max', (string) $maximo, $mensaje));
         }
     }
 
-    public static function rechazar(string $campo, string $mensaje): never
+    /** Cancela la operación y avisa con un toast: el problema es el plan, no un campo del formulario. */
+    public static function rechazar(string $mensaje): never
     {
-        throw ValidationException::withMessages([$campo => "{$mensaje} Mejora tu plan para ampliar el límite."]);
+        $mensaje .= ' Mejora tu plan para ampliar el límite.';
+
+        session()->flash('error', $mensaje);
+
+        throw ValidationException::withMessages(['plan' => $mensaje]);
     }
 }

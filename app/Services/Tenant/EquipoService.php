@@ -26,7 +26,6 @@ class EquipoService
                 (int) $data['tenant_id'],
                 'max_equipos',
                 fn () => Equipo::where('tenant_id', $data['tenant_id'])->count(),
-                'nombre',
                 'Tu plan permite :max equipos.',
             );
 

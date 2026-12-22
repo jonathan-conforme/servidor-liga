@@ -31,7 +31,6 @@ class JugadorService
                 $tenantId,
                 'max_jugadores',
                 fn () => Jugador::where('tenant_id', $tenantId)->count(),
-                'cedula',
                 'Tu plan permite :max jugadores.',
             );
 
