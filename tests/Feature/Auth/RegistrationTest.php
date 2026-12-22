@@ -33,9 +33,8 @@ class RegistrationTest extends TestCase
         $this->assertSame(0, User::query()->count());
     }
 
-    public function test_la_pagina_de_inicio_carga_y_enlaza_al_registro_de_ligas(): void
+    public function test_la_pagina_de_registro_de_ligas_carga(): void
     {
-        $this->get('/')->assertOk();
         $this->get('/registro-liga')->assertOk();
     }
 }

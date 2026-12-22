@@ -30,18 +30,18 @@ use App\Http\Controllers\Tenant\TablaPosicionesController;
 use App\Http\Controllers\Tenant\TorneoController;
 use App\Http\Controllers\Tenant\TransferenciaController;
 use App\Http\Controllers\Tenant\UsuarioController;
-use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('Welcome', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('registro-liga.create'),
-        'laravelVersion' => Application::VERSION,
-        'phpVersion' => PHP_VERSION,
-    ]);
-});
+// La página de inicio es el login. Quien ya tiene sesión va directo a su panel.
+Route::get('/', function (Request $request) {
+    $usuario = $request->user();
+
+    return $usuario
+        ? redirect($usuario->homeRoute())
+        : redirect()->route('login');
+})->name('inicio');
 
 Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
 

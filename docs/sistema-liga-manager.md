@@ -141,6 +141,10 @@ Pendiente a decidir:
 
 El registro abierto de Breeze creaba usuarios sin liga ni rol (recibían 403 al entrar). Ahora `GET /register` redirige con 301 a `/registro-liga` y `POST /register` ya no existe. Todo alta pasa por correo + código (o Google). Se eliminaron `RegisteredUserController` y `Auth/Register.jsx`.
 
+### Página de inicio
+
+`/` es el login: sin sesión redirige a `/login`; con sesión lleva al panel del usuario (`User::homeRoute()`). Se eliminó la plantilla `Welcome.jsx` de Laravel.
+
 ### Super Admin desde el `.env`
 
 `SuperAdminSeeder` ya no tiene la contraseña escrita. Lee `config/superadmin.php`, que toma estas variables del `.env`:
