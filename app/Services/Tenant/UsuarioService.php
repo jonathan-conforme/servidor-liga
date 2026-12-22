@@ -16,8 +16,7 @@ class UsuarioService
     {
         $suscripcion = Suscripcion::with('plan')
             ->where('tenant_id', $tenantId)
-            ->where('estado', 'ACTIVA') // AJUSTA al valor real de tu columna estado
-            ->whereDate('fecha_fin', '>=', now())
+            ->vigente()
             ->latest('fecha_fin')
             ->first();
 

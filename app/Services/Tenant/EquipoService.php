@@ -2,8 +2,10 @@
 
 namespace App\Services\Tenant;
 
+use App\Support\PlanLimites;
 use App\Models\Tenant\Equipo;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -20,13 +22,23 @@ class EquipoService
         $data['tenant_id'] = auth()->user()->tenant_id;
         $data['slug'] = Str::slug($data['nombre']);
 
-        if (isset($data['escudo']) && $data['escudo'] instanceof UploadedFile) {
-            $data['escudo'] = $data['escudo']->store('equipos/escudos', 'public');
-        } else {
-            unset($data['escudo']);
-        }
+        return DB::transaction(function () use ($data) {
+            PlanLimites::verificar(
+                (int) $data['tenant_id'],
+                'max_equipos',
+                fn () => Equipo::where('tenant_id', $data['tenant_id'])->count(),
+                'nombre',
+                'Tu plan permite :max equipos.',
+            );
 
-        return Equipo::create($data);
+            if (isset($data['escudo']) && $data['escudo'] instanceof UploadedFile) {
+                $data['escudo'] = $data['escudo']->store('equipos/escudos', 'public');
+            } else {
+                unset($data['escudo']);
+            }
+
+            return Equipo::create($data);
+        });
     }
 
     public function update(Equipo $equipo, array $data)

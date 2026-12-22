@@ -14,10 +14,14 @@ export default function Edit({ plan }) {
         nombre: plan.nombre || "",
         descripcion: plan.descripcion || "",
         precio: plan.precio || "",
-        limite_usuarios: plan.limite_usuarios || "",
-        max_equipos: plan.max_equipos || "",
-        max_jugadores: plan.max_jugadores || "",
-        max_torneos: plan.max_torneos || "",
+        limite_usuarios: plan.limite_usuarios ?? "",
+        max_equipos: plan.max_equipos ?? "",
+        max_jugadores: plan.max_jugadores ?? "",
+        max_torneos: plan.max_torneos ?? "",
+        duracion_dias: plan.duracion_dias ?? "",
+        max_categorias: plan.max_categorias ?? "",
+        max_equipos_categoria: plan.max_equipos_categoria ?? "",
+        max_jugadores_plantilla: plan.max_jugadores_plantilla ?? "",
         permite_noticias: plan.permite_noticias == 1,
         permite_galerias: plan.permite_galerias == 1,
         permite_estadisticas: plan.permite_estadisticas == 1,
@@ -93,7 +97,7 @@ export default function Edit({ plan }) {
 
                         <div className="grid md:grid-cols-2 gap-6">
                             <div>
-                                <label className="block text-sm font-bold text-gray-700 mb-2">Precio Mensual ($)</label>
+                                <label className="block text-sm font-bold text-gray-700 mb-2">Precio ($)</label>
                                 <input
                                     type="number" step="0.01"
                                     className="w-full px-4 py-3 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-indigo-50 transition-all font-mono"
@@ -140,6 +144,58 @@ export default function Edit({ plan }) {
                                     value={data.max_torneos}
                                     onChange={e => setData("max_torneos", e.target.value)}
                                 />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-bold text-gray-700 mb-2">Duración (días)</label>
+                                <input
+                                    type="number"
+                                    min="1"
+                                    placeholder=""
+                                    className="w-full px-4 py-3 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-indigo-50 transition-all"
+                                    value={data.duracion_dias}
+                                    onChange={e => setData("duracion_dias", e.target.value)}
+                                />
+                                {errors.duracion_dias && <p className="text-red-500 text-xs mt-2">{errors.duracion_dias}</p>}
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-bold text-gray-700 mb-2">Categorías por torneo</label>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    placeholder="Vacío = ilimitado"
+                                    className="w-full px-4 py-3 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-indigo-50 transition-all"
+                                    value={data.max_categorias}
+                                    onChange={e => setData("max_categorias", e.target.value)}
+                                />
+                                {errors.max_categorias && <p className="text-red-500 text-xs mt-2">{errors.max_categorias}</p>}
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-bold text-gray-700 mb-2">Equipos por categoría</label>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    placeholder="Vacío = ilimitado"
+                                    className="w-full px-4 py-3 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-indigo-50 transition-all"
+                                    value={data.max_equipos_categoria}
+                                    onChange={e => setData("max_equipos_categoria", e.target.value)}
+                                />
+                                {errors.max_equipos_categoria && <p className="text-red-500 text-xs mt-2">{errors.max_equipos_categoria}</p>}
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-bold text-gray-700 mb-2">Jugadores por plantilla</label>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    placeholder="Vacío = ilimitado"
+                                    className="w-full px-4 py-3 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-indigo-50 transition-all"
+                                    value={data.max_jugadores_plantilla}
+                                    onChange={e => setData("max_jugadores_plantilla", e.target.value)}
+                                />
+                                {errors.max_jugadores_plantilla && <p className="text-red-500 text-xs mt-2">{errors.max_jugadores_plantilla}</p>}
                             </div>
                         </div>
                     </div>

@@ -13,6 +13,10 @@ export default function Create() {
         max_equipos: "",
         max_jugadores: "",
         max_torneos: "",
+        max_categorias: "",
+        max_equipos_categoria: "",
+        max_jugadores_plantilla: "",
+        duracion_dias: 30,
         permite_noticias: true,       // Valor por defecto según tu migración
         permite_galerias: true,       // Valor por defecto según tu migración
         permite_estadisticas: true,   // Valor por defecto según tu migración
@@ -139,6 +143,66 @@ export default function Create() {
                             />
                             {errors.max_torneos && (
                                 <p className="text-red-500 text-xs mt-1">{errors.max_torneos}</p>
+                            )}
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-semibold text-gray-700 mb-1">Duración (días)</label>
+                            <input
+                                type="number"
+                                min="1"
+                                placeholder=""
+                                className="w-full border-gray-300 rounded-xl shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                value={data.duracion_dias}
+                                onChange={(e) => setData("duracion_dias", e.target.value)}
+                            />
+                            {errors.duracion_dias && (
+                                <p className="text-red-500 text-xs mt-1">{errors.duracion_dias}</p>
+                            )}
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-semibold text-gray-700 mb-1">Categorías por torneo</label>
+                            <input
+                                type="number"
+                                min="0"
+                                placeholder="Vacío = ilimitado"
+                                className="w-full border-gray-300 rounded-xl shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                value={data.max_categorias}
+                                onChange={(e) => setData("max_categorias", e.target.value)}
+                            />
+                            {errors.max_categorias && (
+                                <p className="text-red-500 text-xs mt-1">{errors.max_categorias}</p>
+                            )}
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-semibold text-gray-700 mb-1">Equipos por categoría</label>
+                            <input
+                                type="number"
+                                min="0"
+                                placeholder="Vacío = ilimitado"
+                                className="w-full border-gray-300 rounded-xl shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                value={data.max_equipos_categoria}
+                                onChange={(e) => setData("max_equipos_categoria", e.target.value)}
+                            />
+                            {errors.max_equipos_categoria && (
+                                <p className="text-red-500 text-xs mt-1">{errors.max_equipos_categoria}</p>
+                            )}
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-semibold text-gray-700 mb-1">Jugadores por plantilla</label>
+                            <input
+                                type="number"
+                                min="0"
+                                placeholder="Vacío = ilimitado"
+                                className="w-full border-gray-300 rounded-xl shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                value={data.max_jugadores_plantilla}
+                                onChange={(e) => setData("max_jugadores_plantilla", e.target.value)}
+                            />
+                            {errors.max_jugadores_plantilla && (
+                                <p className="text-red-500 text-xs mt-1">{errors.max_jugadores_plantilla}</p>
                             )}
                         </div>
                     </div>

@@ -2,11 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\SuperAdmin\Suscripcion;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -25,18 +25,15 @@ class CheckTenantSubscription
             $cacheKey = "tenant:{$user->tenant_id}:suscripcion_activa";
 
             $tieneSuscripcionActiva = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($user) {
-                return DB::table('suscripcions')
-                    ->where('tenant_id', $user->tenant_id)
-                    ->where('fecha_fin', '>=', now())
-                    ->where('estado', '=', 'ACTIVA')
-                    ->exists();
+                return Suscripcion::vigente()->where('tenant_id', $user->tenant_id)->exists();
             });
 
             if (! $tieneSuscripcionActiva) {
                 Inertia::share('tenantSinSuscripcion', true);
 
                 $esEscritura = in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'], true);
-                $esRenovacion = $request->routeIs('tenant.configuracion.*');
+                // Con el plan vencido todavía se puede renovar, salir y gestionar la propia cuenta
+                $esRenovacion = $request->routeIs('tenant.configuracion.*', 'logout', 'profile.*', 'password.*');
 
                 if ($esEscritura && ! $esRenovacion) {
                     if ($request->expectsJson()) {

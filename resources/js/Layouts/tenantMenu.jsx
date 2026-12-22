@@ -36,7 +36,7 @@ export const menuSections = [
         items: [
             { name: 'Equipos',        route: 'tenant.equipos.index',        icon: <GroupsOutlinedIcon fontSize="small" />,      perm: 'equipos.ver' },
             { name: 'Jugadores',      route: 'tenant.jugadores.index',      icon: <PersonOutlinedIcon fontSize="small" />,      perm: 'jugadores.ver' },
-            { name: 'Transferencias', route: 'tenant.transferencias.index', icon: <SwapHorizOutlinedIcon fontSize="small" />,   perm: 'jugadores.ver' },
+            { name: 'Transferencias', route: 'tenant.transferencias.index', icon: <SwapHorizOutlinedIcon fontSize="small" />,   perm: 'transferencias.ver' },
             { name: 'Árbitros',       route: 'tenant.arbitros.index',       icon: <SportsOutlinedIcon fontSize="small" />,      perm: 'arbitros.ver' },
         ],
     },
@@ -45,15 +45,15 @@ export const menuSections = [
         items: [
             { name: 'Tablas',     route: 'tenant.tablas.index',     icon: <LeaderboardOutlinedIcon fontSize="small" />,      perm: 'partidos.ver' },
             { name: 'Goleadores', route: 'tenant.goleadores.index', icon: <MilitaryTechOutlinedIcon fontSize="small" />,     perm: 'partidos.ver' },
-            { name: 'Campeones',  route: 'tenant.campeones.index',  icon: <WorkspacePremiumOutlinedIcon fontSize="small" />, perm: 'torneos.ver' },
+            { name: 'Campeones',  route: 'tenant.campeones.index',  icon: <WorkspacePremiumOutlinedIcon fontSize="small" />, perm: 'campeones.ver' },
         ],
     },
     {
         title: 'Portal y Sistema',
         items: [
-            { name: 'Noticias',       route: 'tenant.noticias.index',       icon: <NewspaperOutlinedIcon fontSize="small" />,      requiredRole: 'Administrador Liga' },
-            { name: 'Galerías',       route: 'tenant.galerias.index',       icon: <CollectionsOutlinedIcon fontSize="small" />,    requiredRole: 'Administrador Liga' },
-            { name: 'Patrocinadores', route: 'tenant.patrocinadores.index', icon: <StorefrontOutlinedIcon fontSize="small" />,     requiredRole: 'Administrador Liga' },
+            { name: 'Noticias',       route: 'tenant.noticias.index',       icon: <NewspaperOutlinedIcon fontSize="small" />,      perm: 'noticias.ver' },
+            { name: 'Galerías',       route: 'tenant.galerias.index',       icon: <CollectionsOutlinedIcon fontSize="small" />,    perm: 'galerias.ver' },
+            { name: 'Patrocinadores', route: 'tenant.patrocinadores.index', icon: <StorefrontOutlinedIcon fontSize="small" />,     perm: 'patrocinadores.ver' },
             { name: 'Usuarios',       route: 'tenant.usuarios.index',       icon: <ManageAccountsOutlinedIcon fontSize="small" />, requiredRole: 'Administrador Liga' },
             { name: 'Configuración',  route: 'tenant.configuracion.index',  icon: <SettingsOutlinedIcon fontSize="small" />,       requiredRole: 'Administrador Liga' },
         ],

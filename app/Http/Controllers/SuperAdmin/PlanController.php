@@ -59,7 +59,9 @@ class PlanController extends Controller
 
     public function destroy(Plan $plan)
     {
-        $this->service->delete($plan);
+        if (! $this->service->delete($plan)) {
+            return back()->with('error', 'Este plan tiene suscripciones: desactívalo en lugar de eliminarlo, para no perder el historial de pagos.');
+        }
 
         return back()->with(
             'success',

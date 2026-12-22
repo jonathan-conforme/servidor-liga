@@ -2,6 +2,7 @@
 
 namespace App\Services\Tenant;
 
+use App\Support\PlanLimites;
 use App\Models\Tenant\EquipoTorneo;
 use App\Models\Tenant\EquipoTorneoJugador;
 use App\Models\Tenant\Jugador;
@@ -15,7 +16,31 @@ class InscripcionService
 {
     public function inscribirEquipo(array $data): EquipoTorneo
     {
-        return EquipoTorneo::create($data);
+        $tenantId = (int) auth()->user()->tenant_id;
+
+        return DB::transaction(function () use ($data, $tenantId) {
+            $enTorneo = fn () => EquipoTorneo::where('torneo_id', $data['torneo_id']);
+
+            if (! $enTorneo()->where('categoria_id', $data['categoria_id'])->exists()) {
+                PlanLimites::verificar(
+                    $tenantId,
+                    'max_categorias',
+                    fn () => $enTorneo()->distinct()->count('categoria_id'),
+                    'equipo_id',
+                    'Tu plan permite :max categoría(s) por torneo.',
+                );
+            }
+
+            PlanLimites::verificar(
+                $tenantId,
+                'max_equipos_categoria',
+                fn () => $enTorneo()->where('categoria_id', $data['categoria_id'])->count(),
+                'equipo_id',
+                'Tu plan permite :max equipos por categoría.',
+            );
+
+            return EquipoTorneo::create($data);
+        });
     }
 
     public function eliminarInscripcion(EquipoTorneo $equipoTorneo): void
@@ -73,6 +98,14 @@ class InscripcionService
                         ]);
                     }
                 }
+            }
+
+            // Límite del plan. Una plantilla que ya lo excedía puede editarse sin crecer.
+            $maximo = PlanLimites::plan((int) $equipoTorneo->tenant_id)?->max_jugadores_plantilla;
+            $actuales = EquipoTorneoJugador::where('equipo_torneo_id', $equipoTorneoId)->count();
+
+            if ($maximo !== null && count($idsSeleccionados) > max($maximo, $actuales)) {
+                PlanLimites::rechazar('jugadores', "Tu plan permite {$maximo} jugadores por plantilla.");
             }
 
             // 3. GUARDAR PLANTILLA

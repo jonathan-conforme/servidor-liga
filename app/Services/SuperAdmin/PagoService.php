@@ -47,6 +47,13 @@ class PagoService
     public function aprobar(Pago $pago): void
     {
         DB::transaction(function () use ($pago) {
+            // Bloqueo para que un doble clic no renueve dos veces
+            $pago = Pago::lockForUpdate()->findOrFail($pago->id);
+
+            if ($pago->estado === 'PAGADO') {
+                return;
+            }
+
             $pago->update([
                 'estado' => 'PAGADO',
                 'fecha_pago' => now() // Seteamos la fecha real de aprobación
@@ -81,9 +88,7 @@ class PagoService
             return;
         }
 
-        // Asumimos que tu tabla 'planes' tiene una columna 'meses' (ej: 1, 3, 12)
-        // Si no la tiene, puedes cambiarlo por la lógica de tiempo que uses por defecto (ej: 1 mes)
-        $mesesAAgregar = $suscripcion->plan->meses ?? 1;
+        $dias = (int) $suscripcion->plan->duracion_dias;
 
         // Convertimos a instancias Carbon para operar fechas de forma segura
         $fechaFinActual = Carbon::parse($suscripcion->fecha_fin);
@@ -91,13 +96,13 @@ class PagoService
 
         // Lógica de fechas:
         // Si la suscripción ya expiró (es menor a hoy), el nuevo periodo inicia HOY.
-        // Si la suscripción sigue activa, le sumamos los meses al vencimiento actual (acumulativa).
+        // Si la suscripción sigue activa, le sumamos la duración del plan al vencimiento actual (acumulativa).
         if ($fechaFinActual->isPast()) {
             $nuevaFechaInicio = $hoy->format('Y-m-d');
-            $nuevaFechaFin = $hoy->addMonths($mesesAAgregar)->format('Y-m-d');
+            $nuevaFechaFin = $hoy->copy()->addDays($dias)->format('Y-m-d');
         } else {
             $nuevaFechaInicio = $suscripcion->fecha_inicio; // Mantiene su inicio original
-            $nuevaFechaFin = $fechaFinActual->addMonths($mesesAAgregar)->format('Y-m-d');
+            $nuevaFechaFin = $fechaFinActual->addDays($dias)->format('Y-m-d');
         }
 
         // Actualizamos la suscripción

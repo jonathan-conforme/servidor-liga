@@ -2,6 +2,8 @@
 
 namespace App\Services\SuperAdmin;
 
+use App\Models\SuperAdmin\Plan;
+use App\Models\SuperAdmin\Suscripcion;
 use App\Models\SuperAdmin\Tenant;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +36,18 @@ class TenantService
             $user->refresh();
 
             $user->assignRole('Administrador Liga');
+
+            $planGratis = Plan::where('activo', true)->where('precio', '<=', 0)->orderBy('id')->first();
+
+            if ($planGratis) {
+                Suscripcion::create([
+                    'tenant_id' => $tenant->id,
+                    'plan_id' => $planGratis->id,
+                    'estado' => 'ACTIVA',
+                    'fecha_inicio' => now()->toDateString(),
+                    'fecha_fin' => now()->addDays($planGratis->duracion_dias)->toDateString(),
+                ]);
+            }
 
             return $tenant;
         });

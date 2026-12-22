@@ -2,6 +2,7 @@
 
 namespace App\Services\Tenant;
 
+use App\Support\PlanLimites;
 use App\Models\Tenant\EquipoTorneo;
 use App\Models\Tenant\Partido;
 use App\Models\Tenant\Grupo;
@@ -25,6 +26,7 @@ class TorneoService
         $data['estado'] = $data['estado'] ?? 'BORRADOR';
 
         return DB::transaction(function () use ($data) {
+            $this->verificarTorneosActivos((int) $data['tenant_id']);
             $torneo = Torneo::create($data);
             $this->sincronizarGrupos($torneo);
 
@@ -35,11 +37,27 @@ class TorneoService
     public function update(Torneo $torneo, array $data): Torneo
     {
         return DB::transaction(function () use ($torneo, $data) {
+            // Reabrir un torneo finalizado también ocupa cupo
+            if ($torneo->estado === 'FINALIZADO' && ($data['estado'] ?? 'FINALIZADO') !== 'FINALIZADO') {
+                $this->verificarTorneosActivos((int) $torneo->tenant_id);
+            }
+
             $torneo->update($data);
             $this->sincronizarGrupos($torneo->fresh());
 
             return $torneo;
         });
+    }
+
+    private function verificarTorneosActivos(int $tenantId): void
+    {
+        PlanLimites::verificar(
+            $tenantId,
+            'max_torneos',
+            fn () => Torneo::where('tenant_id', $tenantId)->where('estado', '!=', 'FINALIZADO')->count(),
+            'nombre',
+            'Tu plan permite :max torneo(s) activo(s).',
+        );
     }
 
     public function destroy(Torneo $torneo): void

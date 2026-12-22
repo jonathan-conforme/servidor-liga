@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\SuperAdmin\Plan;
+use App\Models\SuperAdmin\Suscripcion;
+use App\Models\SuperAdmin\Tenant;
+use Illuminate\Validation\ValidationException;
+
+/** Único lugar donde se consultan los límites del plan de una liga. */
+class PlanLimites
+{
+    public static function plan(int $tenantId): ?Plan
+    {
+        return Suscripcion::vigente()
+            ->with('plan')
+            ->where('tenant_id', $tenantId)
+            ->latest('fecha_fin')
+            ->latest('id')
+            ->first()
+            ?->plan;
+    }
+
+    /**
+     * Impide crear algo si ya se llegó al límite. Un límite null es ilimitado.
+     * Debe llamarse dentro de una transacción: bloquea la liga para que dos
+     * peticiones simultáneas no pasen del límite.
+     *
+     * @param  callable(): int  $usados
+     */
+    public static function verificar(int $tenantId, string $limite, callable $usados, string $campo, string $mensaje): void
+    {
+        Tenant::lockForUpdate()->find($tenantId);
+
+        $maximo = self::plan($tenantId)?->{$limite};
+
+        if ($maximo !== null && $usados() >= $maximo) {
+            self::rechazar($campo, str_replace(':max', (string) $maximo, $mensaje));
+        }
+    }
+
+    public static function rechazar(string $campo, string $mensaje): never
+    {
+        throw ValidationException::withMessages([$campo => "{$mensaje} Mejora tu plan para ampliar el límite."]);
+    }
+}

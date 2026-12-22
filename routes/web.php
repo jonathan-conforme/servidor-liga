@@ -205,24 +205,36 @@ Route::middleware(['auth', 'role:Administrador Liga|Editor|Operador'])
             Route::patch('usuarios/{usuario}/estado', [UsuarioController::class, 'estado'])->name('usuarios.estado');
         });
 
-        Route::resource('campeones', CampeonController::class)
-            ->parameters(['campeones' => 'campeon'])
-            ->except(['create', 'show', 'edit']);
+        Route::resource('campeones', CampeonController::class)->parameters(['campeones' => 'campeon'])
+            ->only(['index'])->middleware('permission:campeones.ver');
+        Route::resource('campeones', CampeonController::class)->parameters(['campeones' => 'campeon'])
+            ->only(['store', 'update', 'destroy'])->middleware('permission:campeones.editar');
 
         Route::resource('noticias', NoticiaController::class)
-            ->except(['create', 'show', 'edit']);
+            ->only(['index'])->middleware('permission:noticias.ver');
+        Route::resource('noticias', NoticiaController::class)
+            ->only(['store', 'update'])->middleware(['permission:noticias.editar', 'plan:noticias']);
+        Route::resource('noticias', NoticiaController::class)
+            ->only(['destroy'])->middleware('permission:noticias.editar');
 
         Route::resource('galerias', GaleriaController::class)
-            ->except(['create', 'show', 'edit']);
+            ->only(['index'])->middleware('permission:galerias.ver');
+        Route::resource('galerias', GaleriaController::class)
+            ->only(['store', 'update'])->middleware(['permission:galerias.editar', 'plan:galerias']);
+        Route::resource('galerias', GaleriaController::class)
+            ->only(['destroy'])->middleware('permission:galerias.editar');
         Route::delete('fotos/{foto}', [GaleriaController::class, 'destroyFoto'])
-            ->name('fotos.destroy');
+            ->middleware('permission:galerias.editar')->name('fotos.destroy');
 
-        Route::resource('patrocinadores', PatrocinadorController::class)
-            ->parameters(['patrocinadores' => 'patrocinador'])
-            ->except(['create', 'show', 'edit']);
+        Route::resource('patrocinadores', PatrocinadorController::class)->parameters(['patrocinadores' => 'patrocinador'])
+            ->only(['index'])->middleware('permission:patrocinadores.ver');
+        Route::resource('patrocinadores', PatrocinadorController::class)->parameters(['patrocinadores' => 'patrocinador'])
+            ->only(['store', 'update', 'destroy'])->middleware('permission:patrocinadores.editar');
 
         Route::resource('transferencias', TransferenciaController::class)
-            ->except(['create', 'show', 'edit']);
+            ->only(['index'])->middleware('permission:transferencias.ver');
+        Route::resource('transferencias', TransferenciaController::class)
+            ->only(['store', 'update', 'destroy'])->middleware('permission:transferencias.editar');
     });
 
 require __DIR__.'/auth.php';

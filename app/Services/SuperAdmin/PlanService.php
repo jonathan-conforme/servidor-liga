@@ -20,7 +20,11 @@ class PlanService
 
     public function delete(Plan $plan): ?bool
     {
-        // Idealmente aquí validarías que el plan no tenga suscripciones activas antes de borrarlo
+        // Borrarlo arrastraría en cascada sus suscripciones y pagos
+        if ($plan->suscripciones()->exists()) {
+            return false;
+        }
+
         return $plan->delete();
     }
 }

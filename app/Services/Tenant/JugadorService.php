@@ -2,8 +2,10 @@
 
 namespace App\Services\Tenant;
 
+use App\Support\PlanLimites;
 use App\Models\Tenant\Jugador;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class JugadorService
 {
@@ -23,7 +25,19 @@ class JugadorService
      */
     public function create(array $data): Jugador
     {
-        return Jugador::create($data);
+        $tenantId = (int) auth()->user()->tenant_id;
+
+        return DB::transaction(function () use ($data, $tenantId) {
+            PlanLimites::verificar(
+                $tenantId,
+                'max_jugadores',
+                fn () => Jugador::where('tenant_id', $tenantId)->count(),
+                'cedula',
+                'Tu plan permite :max jugadores.',
+            );
+
+            return Jugador::create($data);
+        });
     }
 
     /**
