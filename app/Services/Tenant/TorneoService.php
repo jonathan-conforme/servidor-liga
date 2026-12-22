@@ -2,7 +2,6 @@
 
 namespace App\Services\Tenant;
 
-use App\Support\PlanLimites;
 use App\Models\Tenant\EquipoTorneo;
 use App\Models\Tenant\Partido;
 use App\Models\Tenant\Grupo;
@@ -51,7 +50,7 @@ class TorneoService
 
     private function verificarTorneosActivos(int $tenantId): void
     {
-        PlanLimites::verificar(
+        PlanLimitesService::verificar(
             $tenantId,
             'max_torneos',
             fn () => Torneo::where('tenant_id', $tenantId)->where('estado', '!=', 'FINALIZADO')->count(),

@@ -15,6 +15,8 @@ use App\Services\Tenant\InscripcionService;
 use App\Services\Tenant\TorneoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class PlanLimitesTest extends TestCase
@@ -108,6 +110,23 @@ class PlanLimitesTest extends TestCase
         app(PagoService::class)->aprobar($pago);
 
         $this->assertSame($esperada, $this->suscripcion->fresh()->fecha_fin->toDateString());
+    }
+
+    public function test_el_administrador_ve_su_plan_y_su_consumo_aun_vencido(): void
+    {
+        foreach (['Administrador Liga', 'Editor', 'Operador'] as $rol) {
+            Role::create(['name' => $rol]);
+        }
+        auth()->user()->assignRole('Administrador Liga');
+        $this->torneo('Relámpago');
+        $this->suscripcion->update(['fecha_fin' => now()->subDay()->toDateString()]);
+
+        $this->get(route('tenant.plan.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Tenant/Plan/Index', false)
+            ->where('suscripcion.vigente', false)
+            ->where('plan.nombre', 'Gratis')
+            ->where('consumo.0.usados', 1)
+            ->where('consumo.0.limite', 1));
     }
 
     public function test_no_borra_un_plan_con_suscripciones(): void

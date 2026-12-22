@@ -26,6 +26,7 @@ use App\Http\Controllers\Tenant\OnboardingController;
 use App\Http\Controllers\Tenant\PartidoArbitroController;
 use App\Http\Controllers\Tenant\PartidoController;
 use App\Http\Controllers\Tenant\PatrocinadorController;
+use App\Http\Controllers\Tenant\PlanController as PlanDeLigaController;
 use App\Http\Controllers\Tenant\TablaPosicionesController;
 use App\Http\Controllers\Tenant\TorneoController;
 use App\Http\Controllers\Tenant\TransferenciaController;
@@ -199,6 +200,8 @@ Route::middleware(['auth', 'role:Administrador Liga|Editor|Operador'])
 
         // USUARIOS: solo el administrador de la liga
         Route::middleware('role:Administrador Liga')->group(function () {
+            Route::get('plan', [PlanDeLigaController::class, 'index'])->name('plan.index');
+
             Route::resource('usuarios', UsuarioController::class)
                 ->only(['index', 'store', 'update'])
                 ->parameters(['usuarios' => 'usuario']);

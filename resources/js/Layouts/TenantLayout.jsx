@@ -16,7 +16,9 @@ import { filtrarMenu } from '@/Layouts/tenantMenu';
 
 export default function TenantLayout({ header, children }) {
     const user = usePage().props.auth?.user;
-    const { tenantSinSuscripcion = false } = usePage().props;
+    const { tenantSinSuscripcion: sinSuscripcion = false } = usePage().props;
+    // La vista "Mi plan" sigue visible aunque la suscripción esté vencida
+    const tenantSinSuscripcion = sinSuscripcion && !route().current('tenant.plan.*');
     const { roles = [], permissions = [] } = usePage().props.auth ?? {};
 
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -270,12 +272,14 @@ export default function TenantLayout({ header, children }) {
                                 </p>
                             </div>
                         </div>
-                        <Link
-                            href="#"
-                            className="bg-white text-orange-700 px-4 py-1.5 rounded-xl text-xs font-bold hover:bg-orange-50 transition shadow-sm whitespace-nowrap"
-                        >
-                            Renovar Suscripción
-                        </Link>
+                        {roles.includes('Administrador Liga') && (
+                            <Link
+                                href={route('tenant.plan.index')}
+                                className="bg-white text-orange-700 px-4 py-1.5 rounded-xl text-xs font-bold hover:bg-orange-50 transition shadow-sm whitespace-nowrap"
+                            >
+                                Ver mi plan
+                            </Link>
+                        )}
                     </div>
                 )}
 

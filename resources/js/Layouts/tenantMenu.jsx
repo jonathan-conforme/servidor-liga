@@ -55,6 +55,7 @@ export const menuSections = [
             { name: 'Galerías',       route: 'tenant.galerias.index',       icon: <CollectionsOutlinedIcon fontSize="small" />,    perm: 'galerias.ver' },
             { name: 'Patrocinadores', route: 'tenant.patrocinadores.index', icon: <StorefrontOutlinedIcon fontSize="small" />,     perm: 'patrocinadores.ver' },
             { name: 'Usuarios',       route: 'tenant.usuarios.index',       icon: <ManageAccountsOutlinedIcon fontSize="small" />, requiredRole: 'Administrador Liga' },
+            { name: 'Mi plan',        route: 'tenant.plan.index',           icon: <WorkspacePremiumOutlinedIcon fontSize="small" />,   requiredRole: 'Administrador Liga' },
             { name: 'Configuración',  route: 'tenant.configuracion.index',  icon: <SettingsOutlinedIcon fontSize="small" />,       requiredRole: 'Administrador Liga' },
         ],
     },];

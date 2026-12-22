@@ -2,7 +2,6 @@
 
 namespace App\Services\Tenant;
 
-use App\Support\PlanLimites;
 use App\Models\Tenant\Equipo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +22,7 @@ class EquipoService
         $data['slug'] = Str::slug($data['nombre']);
 
         return DB::transaction(function () use ($data) {
-            PlanLimites::verificar(
+            PlanLimitesService::verificar(
                 (int) $data['tenant_id'],
                 'max_equipos',
                 fn () => Equipo::where('tenant_id', $data['tenant_id'])->count(),

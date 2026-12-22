@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support;
+namespace App\Services\Tenant;
 
 use App\Models\SuperAdmin\Plan;
 use App\Models\SuperAdmin\Suscripcion;
@@ -8,7 +8,7 @@ use App\Models\SuperAdmin\Tenant;
 use Illuminate\Validation\ValidationException;
 
 /** Único lugar donde se consultan los límites del plan de una liga. */
-class PlanLimites
+class PlanLimitesService
 {
     public static function plan(int $tenantId): ?Plan
     {

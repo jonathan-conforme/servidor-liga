@@ -2,7 +2,6 @@
 
 namespace App\Services\Tenant;
 
-use App\Support\PlanLimites;
 use App\Models\Tenant\Jugador;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +27,7 @@ class JugadorService
         $tenantId = (int) auth()->user()->tenant_id;
 
         return DB::transaction(function () use ($data, $tenantId) {
-            PlanLimites::verificar(
+            PlanLimitesService::verificar(
                 $tenantId,
                 'max_jugadores',
                 fn () => Jugador::where('tenant_id', $tenantId)->count(),
