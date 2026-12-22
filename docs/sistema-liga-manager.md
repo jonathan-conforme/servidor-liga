@@ -133,3 +133,55 @@ Pendiente a decidir:
 - `tenants.cedula` tiene un índice normal y otro único (uno sobra).
 - No hay tarea programada que borre los registros vencidos de `registros_liga_pendientes`.
 
+---
+
+## 5. Seguridad inicial y páginas de error
+
+### `/register` cerrado
+
+El registro abierto de Breeze creaba usuarios sin liga ni rol (recibían 403 al entrar). Ahora `GET /register` redirige con 301 a `/registro-liga` y `POST /register` ya no existe. Todo alta pasa por correo + código (o Google). Se eliminaron `RegisteredUserController` y `Auth/Register.jsx`.
+
+### Super Admin desde el `.env`
+
+`SuperAdminSeeder` ya no tiene la contraseña escrita. Lee `config/superadmin.php`, que toma estas variables del `.env`:
+
+| Variable | Uso |
+|----------|-----|
+| `SUPERADMIN_EMAIL` | Correo de acceso. **Obligatoria en producción.** |
+| `SUPERADMIN_PASSWORD` | Contraseña. **Obligatoria en producción**, de 12 caracteres o más. |
+| `SUPERADMIN_NOMBRE` | Nombre que se muestra. |
+| `SUPERADMIN_CEDULA` | Cédula (opcional). |
+
+Reglas:
+- En **local** y **testing**, si faltan, se usan los datos de prueba de siempre (`admin@sistema.com` y `liga@sistema.com`). La liga "Liga Barrial Guayaquil" y los equipos y jugadores de ejemplo (`DatosPruebaTenantSeeder`) solo se crean en estos entornos.
+- En **producción**, sin variables o con una contraseña corta, el seeder **no crea nada** y avisa por consola.
+- Es repetible: usa `firstOrCreate`, así que volver a ejecutarlo no duplica usuarios ni cambia una contraseña ya definida.
+- El `.env` está en `.gitignore` y no debe subirse al repositorio.
+
+Primer arranque en producción:
+```
+# en el .env del servidor
+SUPERADMIN_EMAIL=correo-del-dueno@dominio.ec
+SUPERADMIN_PASSWORD=una-clave-larga-y-unica
+php artisan migrate --force
+php artisan db:seed --force
+```
+Después conviene cambiar la contraseña desde el panel y quitar `SUPERADMIN_PASSWORD` del `.env`.
+
+### Páginas de error deportivas
+
+`bootstrap/app.php` renderiza `resources/js/Pages/Errors/Error.jsx` para los errores 403, 404, 419, 500 y 503, tanto en navegación normal como en las visitas de Inertia:
+
+| Código | Jugada | Mensaje |
+|--------|--------|---------|
+| 404 | Fuera de juego | La página no está en la cancha. |
+| 403 | Tarjeta roja | Sin permiso para esa zona. Dentro del panel conserva el menú lateral. |
+| 419 | Tiempo cumplido | La sesión expiró; recargar. |
+| 500 | Falta técnica | Falló algo del lado del servidor. |
+| 503 | Entretiempo | Mantenimiento. |
+
+- Cada "0" del código se muestra como un balón.
+- Las peticiones JSON (`Accept: application/json`) siguen recibiendo JSON.
+- Con `APP_DEBUG=true` el 500 conserva el detalle técnico para depurar; con `APP_DEBUG=false` se muestra la página y no se filtra ningún detalle.
+- Las pruebas están en `tests/Feature/ErrorPagesTest.php`.
+
