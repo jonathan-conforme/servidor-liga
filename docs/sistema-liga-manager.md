@@ -189,3 +189,18 @@ Después conviene cambiar la contraseña desde el panel y quitar `SUPERADMIN_PAS
 - Con `APP_DEBUG=true` el 500 conserva el detalle técnico para depurar; con `APP_DEBUG=false` se muestra la página y no se filtra ningún detalle.
 - Las pruebas están en `tests/Feature/ErrorPagesTest.php`.
 
+
+## 6. Marca, móvil y QR de la liga
+
+- **Logo:** `public/images/logo.webp` reemplaza al SVG anterior en `ApplicationLogo`, en el panel de acceso (`AuthShell`) y en el menú lateral.
+- **Móvil:** `TenantLayout` mejora el scroll y reduce márgenes en pantallas pequeñas. Las páginas de Partidos, Equipos, Inscripciones, Torneos y Categorías se ajustan, y los botones de cabecera no se parten (`.page-header-actions` en `app.css`). Escudos y logos de equipo ahora son redondos.
+- **QR de la liga:** en Configuración, el botón «QR de la liga» abre un modal con el QR del portal público (`/ligas/{slug}`), con descarga en PNG y copia del enlace.
+  - **Pendiente:** el QR se genera con el servicio externo `api.qrserver.com`, por lo que la URL de la liga se envía a un tercero y depende de internet. Antes de producción conviene generarlo en local (por ejemplo con `qrcode.react`).
+
+## 7. Estado de `main`
+
+`main` reúne ahora todo el trabajo de las secciones 2 a 6: onboarding con ubicación y formatos, login con Google o código, registro por correo, diseño de acceso, índices, cierre de `/register`, Super Admin por `.env`, páginas de error, inicio en el login, y la marca, el móvil y el QR.
+
+Al actualizar un entorno existente hay que ejecutar `php artisan migrate` (migraciones `2026_12_21_000100` y `2026_12_21_000200`) y `php artisan optimize:clear`.
+
+El diseño del portal público tipo App con interruptor **no** está en `main`; sigue aparcado en las ramas `feature/portal-publico-diseno-app` y `mejora-frontend-ui-v2`.
