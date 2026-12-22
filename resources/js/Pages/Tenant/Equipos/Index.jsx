@@ -136,30 +136,33 @@ export default function Index({ auth, equipos }) {
 
     return (
         <TenantLayout>
-            <div className="p-6">
+            <div className="p-3 sm:p-6 min-w-0">
                 <Head title="Equipos" />
 
-                <div className="flex justify-between items-center mb-6">
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-900">Equipos de la Liga</h1>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6 min-w-0">
+                    <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                        Equipos de la Liga
+                    </h1>
                     <Button
                         variant="contained"
                         color="primary"
                         onClick={openCreateModal}
+                        sx={{ width: { xs: '100%', sm: 'auto' }, whiteSpace: 'nowrap', flexShrink: 0, minWidth: 'fit-content' }}
                     >
                         + Nuevo Equipo
                     </Button>
                 </div>
 
                 {/* TABLA DE EQUIPOS */}
-                <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white my-6">
-                    <table className="min-w-full w-full bg-white">
+                <div className="overflow-x-auto -mx-3 sm:mx-0 rounded-none sm:rounded-2xl border-y sm:border border-slate-200 bg-white my-4 sm:my-6">
+                    <table className="min-w-[680px] w-full bg-white">
                         <thead>
                             <tr className="bg-slate-50 text-slate-500 uppercase text-xs font-semibold tracking-wider border-b border-slate-200">
-                                <th className="py-3 px-6 text-left">Equipo</th>
-                                <th className="py-3 px-6 text-left">Personal Técnico</th>
-                                <th className="py-3 px-6 text-left">Contacto</th>
-                                <th className="py-3 px-6 text-center">Estado</th>
-                                <th className="py-3 px-6 text-center">Acciones</th>
+                                <th className="py-2.5 px-3 sm:py-3 sm:px-6 text-left">Equipo</th>
+                                <th className="py-2.5 px-3 sm:py-3 sm:px-6 text-left whitespace-nowrap">Personal Técnico</th>
+                                <th className="py-2.5 px-3 sm:py-3 sm:px-6 text-left whitespace-nowrap">Contacto</th>
+                                <th className="py-2.5 px-3 sm:py-3 sm:px-6 text-center whitespace-nowrap">Estado</th>
+                                <th className="py-2.5 px-3 sm:py-3 sm:px-6 text-center whitespace-nowrap">Acciones</th>
                             </tr>
                         </thead>
                         <tbody className="text-slate-600 text-sm">
@@ -173,54 +176,54 @@ export default function Index({ auth, equipos }) {
                                 listaEquipos.map((equipo) => (
                                     <tr key={equipo.id} className="border-b border-slate-100 last:border-0 transition-colors hover:bg-slate-50/80">
                                         {/* Avatar/Escudo y Nombre */}
-                                        <td className="py-3 px-6 text-left whitespace-nowrap">
-                                            <div className="flex items-center gap-3">
+                                        <td className="py-2.5 px-3 sm:py-3 sm:px-6 text-left whitespace-nowrap">
+                                            <div className="flex items-center gap-2.5 sm:gap-3">
                                                 {/* [CAMBIO 4] Pasar src con /storage/equipo.escudo al Avatar */}
                                                 <Avatar
                                                     src={equipo.escudo ? `/storage/${equipo.escudo}` : undefined}
                                                     alt={equipo.nombre}
-                                                    sx={{ bgcolor: 'primary.light' }}
+                                                    sx={{ bgcolor: 'primary.light', flexShrink: 0 }}
                                                 >
                                                     <SportsFootballIcon />
                                                 </Avatar>
-                                                <div>
+                                                <div className="min-w-0">
                                                     <div className="font-medium text-gray-900">{equipo.nombre}</div>
                                                     <div className="text-xs text-gray-400">/{equipo.slug}</div>
                                                 </div>
                                             </div>
                                         </td>
                                         {/* Presidente y DT */}
-                                        <td className="py-3 px-6 text-left">
+                                        <td className="py-2.5 px-3 sm:py-3 sm:px-6 text-left whitespace-nowrap">
                                             <div className="text-gray-700"><span className="font-semibold text-xs text-gray-400">Presi:</span> {equipo.presidente || 'N/A'}</div>
                                             <div className="text-xs text-gray-500"><span className="font-semibold text-gray-400">DT:</span> {equipo.director_tecnico || 'N/A'}</div>
                                         </td>
                                         {/* Teléfono y Email */}
-                                        <td className="py-3 px-6 text-left">
+                                        <td className="py-2.5 px-3 sm:py-3 sm:px-6 text-left whitespace-nowrap">
                                             <div className="text-gray-700">{equipo.telefono || 'N/A'}</div>
                                             <div className="text-xs text-gray-500">{equipo.email || 'N/A'}</div>
                                         </td>
                                         {/* Estado */}
-                                        <td className="py-3 px-6 text-center">
-                                            <span className={`py-1 px-3 rounded-full text-xs ${equipo.activo ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 font-semibold' : 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/20 font-semibold'}`}>
+                                        <td className="py-2.5 px-3 sm:py-3 sm:px-6 text-center whitespace-nowrap">
+                                            <span className={`inline-block py-1 px-2.5 sm:px-3 rounded-full text-xs ${equipo.activo ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 font-semibold' : 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/20 font-semibold'}`}>
                                                 {equipo.activo ? 'Activo' : 'Inactivo'}
                                             </span>
                                         </td>
                                         {/* Acciones */}
-                                        <td className="py-3 px-6 text-center">
-                                            <Stack direction="row" spacing={1} justifyContent="center">
+                                        <td className="py-2.5 px-3 sm:py-3 sm:px-6 text-center whitespace-nowrap">
+                                            <Stack direction="row" spacing={0.5} justifyContent="center">
                                                 <IconButton
                                                     color="primary"
                                                     onClick={() => openEditModal(equipo)}
                                                     size="small"
                                                 >
-                                                    <EditIcon />
+                                                    <EditIcon fontSize="small" />
                                                 </IconButton>
                                                 <IconButton
                                                     color="error"
                                                     onClick={() => openDeleteModal(equipo.id)}
                                                     size="small"
                                                 >
-                                                    <DeleteIcon />
+                                                    <DeleteIcon fontSize="small" />
                                                 </IconButton>
                                             </Stack>
                                         </td>
@@ -233,12 +236,13 @@ export default function Index({ auth, equipos }) {
 
                 {/* COMPONENTE DE PAGINACIÓN */}
                 {last_page > 1 && (
-                    <Box className="flex justify-center mt-4">
+                    <Box className="flex justify-center mt-4 overflow-x-auto">
                         <Pagination
                             count={last_page}
                             page={current_page}
                             onChange={handlePageChange}
                             color="primary"
+                            size="small"
                         />
                     </Box>
                 )}
@@ -250,19 +254,20 @@ export default function Index({ auth, equipos }) {
                         <DialogContent>
                             <Stack spacing={2.5} sx={{ mt: 1 }}>
                                 {/* [CAMBIO 5] Selector visual de Escudo con previsualización */}
-                                <Stack direction="row" spacing={2} alignItems="center">
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ xs: 'flex-start', sm: 'center' }}>
                                     <Avatar
                                         src={previewEscudo || undefined}
-                                        sx={{ width: 60, height: 60, bgcolor: 'primary.light' }}
+                                        sx={{ width: 60, height: 60, bgcolor: 'primary.light', flexShrink: 0 }}
                                     >
                                         <SportsFootballIcon />
                                     </Avatar>
-                                    <Box>
+                                    <Box className="min-w-0">
                                         <Button
                                             variant="outlined"
                                             component="label"
                                             size="small"
                                             startIcon={<PhotoCameraIcon />}
+                                            sx={{ whiteSpace: 'nowrap' }}
                                         >
                                             {previewEscudo ? 'Cambiar Escudo' : 'Subir Escudo'}
                                             <input
@@ -292,7 +297,7 @@ export default function Index({ auth, equipos }) {
                                     error={!!errors.nombre}
                                     helperText={errors.nombre}
                                 />
-                                <Stack direction="row" spacing={2}>
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                                     <TextField
                                         id="presidente"
                                         label="Presidente"
@@ -314,7 +319,7 @@ export default function Index({ auth, equipos }) {
                                         helperText={errors.director_tecnico}
                                     />
                                 </Stack>
-                                <Stack direction="row" spacing={2}>
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                                     <TextField
                                         id="telefono"
                                         label="Teléfono de Contacto"
@@ -350,9 +355,11 @@ export default function Index({ auth, equipos }) {
                                 />
                             </Stack>
                         </DialogContent>
-                        <DialogActions sx={{ px: 3, pb: 3 }}>
-                            <Button onClick={handleFormClose} color="inherit">Cancelar</Button>
-                            <Button type="submit" variant="contained" color="primary">
+                        <DialogActions sx={{ px: 3, pb: 3, flexDirection: { xs: 'column-reverse', sm: 'row' }, gap: 1 }}>
+                            <Button onClick={handleFormClose} color="inherit" sx={{ width: { xs: '100%', sm: 'auto' } }}>
+                                Cancelar
+                            </Button>
+                            <Button type="submit" variant="contained" color="primary" sx={{ width: { xs: '100%', sm: 'auto' } }}>
                                 {editingId ? 'Actualizar' : 'Guardar Equipo'}
                             </Button>
                         </DialogActions>
@@ -370,11 +377,11 @@ export default function Index({ auth, equipos }) {
                             Cuidado: Al eliminar este equipo, también se borrarán sus registros de inscripciones y estadísticas asociadas en los torneos actuales.
                         </DialogContentText>
                     </DialogContent>
-                    <DialogActions sx={{ px: 3, pb: 2 }}>
-                        <Button onClick={closeDeleteModal} color="inherit">
+                    <DialogActions sx={{ px: 3, pb: 2, flexDirection: { xs: 'column-reverse', sm: 'row' }, gap: 1 }}>
+                        <Button onClick={closeDeleteModal} color="inherit" sx={{ width: { xs: '100%', sm: 'auto' } }}>
                             Cancelar
                         </Button>
-                        <Button onClick={confirmDelete} variant="contained" color="error" autoFocus>
+                        <Button onClick={confirmDelete} variant="contained" color="error" autoFocus sx={{ width: { xs: '100%', sm: 'auto' } }}>
                             Sí, Eliminar
                         </Button>
                     </DialogActions>
@@ -383,3 +390,4 @@ export default function Index({ auth, equipos }) {
         </TenantLayout>
     );
 }
+

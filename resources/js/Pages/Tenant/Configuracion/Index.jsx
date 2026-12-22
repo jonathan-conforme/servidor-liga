@@ -7,6 +7,11 @@ import {
     Button,
     Chip,
     Alert,
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    DialogActions,
+    IconButton,
 } from '@mui/material';
 
 import {
@@ -17,6 +22,9 @@ import {
     LockOutlined as LockOutlinedIcon,
     Public as PublicIcon,
     PhotoCamera as PhotoCameraIcon,
+    QrCode2 as QrCode2Icon,
+    Download as DownloadIcon,
+    Close as CloseIcon,
     // [MVP 2] Descomentar iconos cuando habilites PDF y colores:
     // PictureAsPdf as PictureAsPdfIcon,
     // PaletteOutlined as PaletteOutlinedIcon,
@@ -24,12 +32,14 @@ import {
 
 export default function Index({ tenant }) {
     const [copiadoSlug, setCopiadoSlug] = useState(false);
+    const [modalQrAbierto, setModalQrAbierto] = useState(false);
     const [previewLogo, setPreviewLogo] = useState(
         tenant.logo ? `/storage/${tenant.logo}` : null
     );
 
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     const urlPublicaSlug = `${origin}/ligas/${tenant.slug}`;
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=12&data=${encodeURIComponent(urlPublicaSlug)}`;
 
     const { data, setData, post, processing, errors } = useForm({
         // MVP 1
@@ -60,6 +70,21 @@ export default function Index({ tenant }) {
             document.body.removeChild(input);
             setCopiadoSlug(true);
             setTimeout(() => setCopiadoSlug(false), 2500);
+        }
+    };
+
+    const descargarQr = async () => {
+        try {
+            const res = await fetch(qrUrl);
+            const blob = await res.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            link.download = `qr-${tenant.slug || 'liga'}.png`;
+            link.click();
+            URL.revokeObjectURL(blobUrl);
+        } catch {
+            window.open(qrUrl, '_blank', 'noopener,noreferrer');
         }
     };
 
@@ -99,20 +124,31 @@ export default function Index({ tenant }) {
                                     Portal Público de Resultados
                                 </h2>
                                 <p className="text-xs text-slate-300">
-                                    Comparte este enlace con equipos, jugadores y aficionados para consultar tablas, partidos en vivo y goleadores.
+                                    Comparte este enlace o QR con equipos, jugadores y aficionados para consultar tablas, partidos en vivo y goleadores.
                                 </p>
                             </div>
                         </div>
 
-                        <a
-                            href={urlPublicaSlug}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl transition shrink-0"
-                        >
-                            <span>Abrir Portal Público</span>
-                            <OpenInNewIcon sx={{ fontSize: 16 }} />
-                        </a>
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => setModalQrAbierto(true)}
+                                className="inline-flex items-center justify-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl transition"
+                            >
+                                <QrCode2Icon sx={{ fontSize: 17 }} />
+                                <span>QR de la Liga</span>
+                            </button>
+
+                            <a
+                                href={urlPublicaSlug}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl transition"
+                            >
+                                <span>Abrir Portal Público</span>
+                                <OpenInNewIcon sx={{ fontSize: 16 }} />
+                            </a>
+                        </div>
                     </div>
 
                     <div className="bg-slate-950/70 border border-slate-700/80 rounded-xl p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
@@ -202,10 +238,10 @@ export default function Index({ tenant }) {
                             <img
                                 src={previewLogo}
                                 alt={tenant.nombre}
-                                className="w-20 h-20 rounded-2xl object-cover border border-slate-200 bg-slate-50 shrink-0"
+                                className="w-20 h-20 rounded-full object-cover border border-slate-200 bg-slate-50 shrink-0"
                             />
                         ) : (
-                            <div className="w-20 h-20 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center font-black text-2xl shrink-0">
+                            <div className="w-20 h-20 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center font-black text-2xl shrink-0">
                                 {tenant.nombre?.charAt(0)}
                             </div>
                         )}
@@ -370,6 +406,48 @@ export default function Index({ tenant }) {
                     </div>
                 </form>
             </div>
+
+            <Dialog open={modalQrAbierto} onClose={() => setModalQrAbierto(false)} maxWidth="xs" fullWidth>
+                <DialogTitle className="flex items-center justify-between">
+                    <span className="font-extrabold text-slate-900 text-base">
+                        QR de {tenant.nombre}
+                    </span>
+                    <IconButton size="small" onClick={() => setModalQrAbierto(false)}>
+                        <CloseIcon fontSize="small" />
+                    </IconButton>
+                </DialogTitle>
+                <DialogContent className="flex flex-col items-center text-center gap-3 py-4">
+                    <div className="p-3 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                        <img
+                            src={qrUrl}
+                            alt={`Código QR de ${tenant.nombre}`}
+                            className="w-56 h-56 object-contain"
+                        />
+                    </div>
+                    <p className="text-xs text-slate-500 break-all">{urlPublicaSlug}</p>
+                </DialogContent>
+                <DialogActions className="px-4 pb-4 flex-col sm:flex-row gap-2">
+                    <Button
+                        fullWidth
+                        variant="outlined"
+                        startIcon={<DownloadIcon />}
+                        onClick={descargarQr}
+                        sx={{ textTransform: 'none', fontWeight: 700 }}
+                    >
+                        Descargar PNG
+                    </Button>
+                    <Button
+                        fullWidth
+                        variant="contained"
+                        startIcon={copiadoSlug ? <CheckIcon /> : <ContentCopyIcon />}
+                        onClick={() => copiarEnlace(urlPublicaSlug)}
+                        sx={{ textTransform: 'none', fontWeight: 700 }}
+                    >
+                        {copiadoSlug ? '¡Copiado!' : 'Copiar Enlace'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
         </TenantLayout>
     );
 }
+

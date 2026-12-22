@@ -1,3 +1,4 @@
+
 import React from 'react';
 
 export default function EscudoEquipo({ equipo, size = 'w-6 h-6' }) {
@@ -7,7 +8,7 @@ export default function EscudoEquipo({ equipo, size = 'w-6 h-6' }) {
                 src={`/storage/${equipo.escudo}`}
                 alt={equipo.nombre}
                 crossOrigin="anonymous"
-                className={`${size} object-contain shrink-0`}
+                className={`${size} rounded-full object-cover shrink-0`}
             />
         );
     }
@@ -20,3 +21,4 @@ export default function EscudoEquipo({ equipo, size = 'w-6 h-6' }) {
         </div>
     );
 }
+

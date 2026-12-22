@@ -110,29 +110,33 @@ export default function Index({ auth, categorias }) {
 
     return (
         <TenantLayout>
-            <div className="p-6">
+            <div className="p-3 sm:p-6 min-w-0">
                 <Head title="Categorías" />
 
-                <div className="flex justify-between items-center mb-6">
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-900">Categorías de la Liga</h1>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6">
+                    <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                        Categorías de la Liga
+                    </h1>
                     <Button
                         variant="contained"
                         color="primary"
                         onClick={openCreateModal}
+                        sx={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+                        className="w-full sm:w-auto"
                     >
                         + Nueva Categoría
                     </Button>
                 </div>
 
                 {/* TABLA DE CATEGORÍAS */}
-                <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white my-6">
-                    <table className="min-w-full w-full bg-white">
+                <div className="overflow-x-auto -mx-3 sm:mx-0 rounded-none sm:rounded-2xl border-y sm:border border-slate-200 bg-white my-4 sm:my-6">
+                    <table className="min-w-[540px] w-full bg-white">
                         <thead>
                             <tr className="bg-slate-50 text-slate-500 uppercase text-xs font-semibold tracking-wider border-b border-slate-200">
-                                <th className="py-3 px-6 text-left">Nombre</th>
-                                <th className="py-3 px-6 text-left">Edades</th>
-                                <th className="py-3 px-6 text-center">Estado</th>
-                                <th className="py-3 px-6 text-center">Acciones</th>
+                                <th className="py-2.5 px-3 sm:py-3 sm:px-6 text-left">Nombre</th>
+                                <th className="py-2.5 px-3 sm:py-3 sm:px-6 text-left whitespace-nowrap">Edades</th>
+                                <th className="py-2.5 px-3 sm:py-3 sm:px-6 text-center whitespace-nowrap">Estado</th>
+                                <th className="py-2.5 px-3 sm:py-3 sm:px-6 text-left whitespace-nowrap">Acciones</th>
                             </tr>
                         </thead>
                         <tbody className="text-slate-600 text-sm">
@@ -145,35 +149,35 @@ export default function Index({ auth, categorias }) {
                             ) : (
                                 listaCategorias.map((categoria) => (
                                     <tr key={categoria.id} className="border-b border-slate-100 last:border-0 transition-colors hover:bg-slate-50/80">
-                                        <td className="py-3 px-6 text-left whitespace-nowrap">
+                                        <td className="py-2.5 px-3 sm:py-3 sm:px-6 text-left">
                                             <div className="font-medium text-gray-900">{categoria.nombre}</div>
-                                            <div className="text-xs text-gray-500">{categoria.descripcion}</div>
+                                            <div className="text-xs text-gray-500 line-clamp-2">{categoria.descripcion}</div>
                                         </td>
-                                        <td className="py-3 px-6 text-left">
+                                        <td className="py-2.5 px-3 sm:py-3 sm:px-6 text-left whitespace-nowrap">
                                             {categoria.edad_min && categoria.edad_max
                                                 ? `${categoria.edad_min} a ${categoria.edad_max} años`
                                                 : 'Libre'}
                                         </td>
-                                        <td className="py-3 px-6 text-center">
-                                            <span className={`py-1 px-3 rounded-full text-xs ${categoria.activo ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 font-semibold' : 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/20 font-semibold'}`}>
+                                        <td className="py-2.5 px-3 sm:py-3 sm:px-6 text-center whitespace-nowrap">
+                                            <span className={`inline-block py-1 px-2.5 sm:px-3 rounded-full text-xs ${categoria.activo ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 font-semibold' : 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/20 font-semibold'}`}>
                                                 {categoria.activo ? 'Activo' : 'Inactivo'}
                                             </span>
                                         </td>
-                                        <td className="py-3 px-6 text-center">
-                                            <Stack direction="row" spacing={1} justifyContent="center">
+                                        <td className="py-2.5 px-3 sm:py-3 sm:px-6 text-center whitespace-nowrap">
+                                            <Stack direction="row" spacing={0.5} justifyContent="center">
                                                 <IconButton
                                                     color="primary"
                                                     onClick={() => openEditModal(categoria)}
                                                     size="small"
                                                 >
-                                                    <EditIcon />
+                                                    <EditIcon fontSize="small" />
                                                 </IconButton>
                                                 <IconButton
                                                     color="error"
                                                     onClick={() => openDeleteModal(categoria.id)}
                                                     size="small"
                                                 >
-                                                    <DeleteIcon />
+                                                    <DeleteIcon fontSize="small" />
                                                 </IconButton>
                                             </Stack>
                                         </td>

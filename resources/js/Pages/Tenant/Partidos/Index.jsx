@@ -108,16 +108,16 @@ export default function Index({
         );
     };
     const handleJornadaChange = (e) => {
-    router.get(
-        route('tenant.partidos.index'),
-        {
-            torneo_id: torneoSeleccionado?.id,
-            categoria_id: categoriaIdSeleccionada,
-            jornada_id: e.target.value,
-        },
-        { preserveState: true, preserveScroll: true }
-    );
-};
+        router.get(
+            route('tenant.partidos.index'),
+            {
+                torneo_id: torneoSeleccionado?.id,
+                categoria_id: categoriaIdSeleccionada,
+                jornada_id: e.target.value,
+            },
+            { preserveState: true, preserveScroll: true }
+        );
+    };
 
     const handleGenerarFixture = (regenerar = false) => {
         const msg = regenerar
@@ -245,30 +245,31 @@ export default function Index({
     };
 
     const esPartidoEliminatorio = FASES_ELIMINATORIAS.includes(selectedPartido?.fase);
-const ESTADO_UI = {
-    PROGRAMADO: { label: 'Programado', color: 'default', cta: 'Gestionar', ctaStyle: 'text-slate-700 bg-slate-100 hover:bg-slate-200 border-slate-200' },
-    EN_JUEGO:   { label: 'En juego',   color: 'primary', cta: 'En vivo',   ctaStyle: 'text-white bg-emerald-600 hover:bg-emerald-700 border-emerald-600 shadow-xs' },
-    FINALIZADO: { label: 'Finalizado', color: 'success', cta: 'Ver acta',  ctaStyle: 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-200' },
-    SUSPENDIDO: { label: 'Suspendido', color: 'error',   cta: 'Detalle',   ctaStyle: 'text-red-700 bg-red-50 hover:bg-red-100 border-red-200' },
-};
+    const ESTADO_UI = {
+        PROGRAMADO: { label: 'Programado', color: 'default', cta: 'Gestionar', ctaStyle: 'text-slate-700 bg-slate-100 hover:bg-slate-200 border-slate-200' },
+        EN_JUEGO: { label: 'En juego', color: 'primary', cta: 'En vivo', ctaStyle: 'text-white bg-emerald-600 hover:bg-emerald-700 border-emerald-600 shadow-xs' },
+        FINALIZADO: { label: 'Finalizado', color: 'success', cta: 'Ver acta', ctaStyle: 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-200' },
+        SUSPENDIDO: { label: 'Suspendido', color: 'error', cta: 'Detalle', ctaStyle: 'text-red-700 bg-red-50 hover:bg-red-100 border-red-200' },
+    };
+
     return (
         <TenantLayout>
-            <div className="p-6">
+            <div className="p-3 sm:p-6 min-w-0">
                 <Head title="Calendario de Partidos" />
                 {(pageErrors?.fixture || pageErrors?.playoffs) && (
-                    <div className="mb-4 p-3 rounded bg-red-50 border border-red-200 text-sm text-red-700">
+                    <div className="mb-4 p-3 rounded bg-red-50 border border-red-200 text-sm text-red-700 break-words">
                         {pageErrors.fixture || pageErrors.playoffs}
                     </div>
                 )}
 
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-800">Partidos y Programación</h1>
-                        <p className="text-sm text-gray-500">Asigna canchas, horarios e ingresa los marcadores de los encuentros</p>
+                <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center mb-4 sm:mb-6 gap-3 sm:gap-4 min-w-0">
+                    <div className="min-w-0">
+                        <h1 className="text-xl sm:text-2xl font-bold text-gray-800">Partidos y Programación</h1>
+                        <p className="text-xs sm:text-sm text-gray-500">Asigna canchas, horarios e ingresa los marcadores de los encuentros</p>
                     </div>
 
-                    <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: 'wrap' }}>
-                        <FormControl size="small" sx={{ minWidth: 220 }}>
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full md:w-auto min-w-0">
+                        <FormControl size="small" sx={{ width: { xs: '100%', sm: 220 }, flexShrink: 0 }}>
                             <InputLabel id="select-torneo-label">Torneo Seleccionado</InputLabel>
                             <Select
                                 labelId="select-torneo-label"
@@ -285,7 +286,7 @@ const ESTADO_UI = {
                         </FormControl>
 
                         {categorias.length > 1 && (
-                            <FormControl size="small" sx={{ minWidth: 160 }}>
+                            <FormControl size="small" sx={{ width: { xs: '100%', sm: 160 }, flexShrink: 0 }}>
                                 <InputLabel id="select-cat-partidos-label">Categoría</InputLabel>
                                 <Select
                                     labelId="select-cat-partidos-label"
@@ -301,7 +302,7 @@ const ESTADO_UI = {
                         )}
 
                         {gruposDisponibles.length > 0 && (
-                            <FormControl size="small" sx={{ minWidth: 160 }}>
+                            <FormControl size="small" sx={{ width: { xs: '100%', sm: 160 }, flexShrink: 0 }}>
                                 <InputLabel id="select-grupo-filtro-label">Filtrar por Grupo</InputLabel>
                                 <Select
                                     labelId="select-grupo-filtro-label"
@@ -318,24 +319,25 @@ const ESTADO_UI = {
                                 </Select>
                             </FormControl>
                         )}
+
                         {jornadas.length > 0 && (
-    <FormControl size="small" sx={{ minWidth: 180 }}>
-        <InputLabel id="select-jornada-filtro-label">Jornada</InputLabel>
-        <Select
-            labelId="select-jornada-filtro-label"
-            value={jornadaIdSeleccionada}
-            label="Jornada"
-            onChange={handleJornadaChange}
-        >
-            <MenuItem value="todas">Todas las jornadas</MenuItem>
-            {jornadas.map((j) => (
-                <MenuItem key={j.id} value={j.id}>
-                    {j.nombre || `Jornada ${j.numero}`}
-                </MenuItem>
-            ))}
-        </Select>
-    </FormControl>
-)}
+                            <FormControl size="small" sx={{ width: { xs: '100%', sm: 180 }, flexShrink: 0 }}>
+                                <InputLabel id="select-jornada-filtro-label">Jornada</InputLabel>
+                                <Select
+                                    labelId="select-jornada-filtro-label"
+                                    value={jornadaIdSeleccionada}
+                                    label="Jornada"
+                                    onChange={handleJornadaChange}
+                                >
+                                    <MenuItem value="todas">Todas las jornadas</MenuItem>
+                                    {jornadas.map((j) => (
+                                        <MenuItem key={j.id} value={j.id}>
+                                            {j.nombre || `Jornada ${j.numero}`}
+                                        </MenuItem>
+                                    ))}
+                                </Select>
+                            </FormControl>
+                        )}
 
                         {torneoSeleccionado && !fixture.existe && (
                             <Button
@@ -343,6 +345,7 @@ const ESTADO_UI = {
                                 color="secondary"
                                 startIcon={<AutoRenewIcon />}
                                 onClick={() => handleGenerarFixture(false)}
+                                sx={{ width: { xs: '100%', sm: 'auto' }, whiteSpace: 'nowrap', flexShrink: 0 }}
                             >
                                 Generar Fixture
                             </Button>
@@ -354,6 +357,7 @@ const ESTADO_UI = {
                                 color="warning"
                                 startIcon={<AutoRenewIcon />}
                                 onClick={() => handleGenerarFixture(true)}
+                                sx={{ width: { xs: '100%', sm: 'auto' }, whiteSpace: 'nowrap', flexShrink: 0 }}
                             >
                                 Regenerar Fixture
                             </Button>
@@ -365,6 +369,7 @@ const ESTADO_UI = {
                                 color="success"
                                 startIcon={<EmojiEventsIcon />}
                                 onClick={openPlayoffModal}
+                                sx={{ width: { xs: '100%', sm: 'auto' }, whiteSpace: 'nowrap', flexShrink: 0 }}
                             >
                                 {`Generar ${playoffs.fase_label}`}
                             </Button>
@@ -375,16 +380,17 @@ const ESTADO_UI = {
                                 label={playoffs.motivo || 'Fixture bloqueado (hay partidos jugados)'}
                                 color="info"
                                 size="small"
+                                sx={{ maxWidth: '100%', height: 'auto', py: 0.5, '& .MuiChip-label': { whiteSpace: 'normal' } }}
                             />
                         )}
-                    </Stack>
+                    </div>
                 </div>
 
                 {/* LISTADO DE JORNADAS Y PARTIDOS */}
                 {jornadasFiltradas.length === 0 ? (
-                    <div className="bg-white rounded-lg shadow p-10 text-center text-gray-500 border border-gray-200">
+                    <div className="bg-white rounded-lg shadow p-6 sm:p-10 text-center text-gray-500 border border-gray-200">
                         <SportsScoreIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 1 }} />
-                        <p className="text-lg font-medium">
+                        <p className="text-base sm:text-lg font-medium">
                             {filtroGrupo
                                 ? 'No hay partidos para el grupo seleccionado.'
                                 : 'Aún no se ha generado el fixture para este torneo.'}
@@ -396,12 +402,12 @@ const ESTADO_UI = {
                         )}
                     </div>
                 ) : (
-                    <div className="space-y-6">
+                    <div className="space-y-4 sm:space-y-6 min-w-0">
                         {jornadasFiltradas.map((jornada) => (
                             <Card key={jornada.id} variant="outlined" className="shadow-sm overflow-hidden">
-                                <Box className="bg-slate-100 px-5 py-3 border-b flex justify-between items-center">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <h3 className="font-bold text-slate-800 text-md">
+                                <Box className="bg-slate-100 px-3.5 sm:px-5 py-3 border-b flex flex-wrap justify-between items-center gap-2">
+                                    <div className="flex items-center gap-2 flex-wrap min-w-0">
+                                        <h3 className="font-bold text-slate-800 text-sm sm:text-md">
                                             {jornada.nombre || `JORNADA ${jornada.numero}`}
                                         </h3>
                                         {jornada.fecha_programada && (
@@ -426,10 +432,10 @@ const ESTADO_UI = {
                                         <p className="p-4 text-xs text-gray-400 italic text-center">No hay partidos en esta jornada.</p>
                                     ) : (
                                         jornada.partidos.map((partido) => (
-                                            <div key={partido.id} className="p-4 flex flex-col md:flex-row justify-between items-center gap-4 hover:bg-slate-50">
+                                            <div key={partido.id} className="p-3 sm:p-4 flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3 sm:gap-4 hover:bg-slate-50 min-w-0">
 
                                                 {/* Grupo / Llave, Hora y Cancha */}
-                                                <div className="w-full md:w-52 text-xs text-slate-500 space-y-1">
+                                                <div className="w-full lg:w-52 shrink-0 text-xs text-slate-500 space-y-1 min-w-0">
                                                     <div className="flex flex-wrap items-center gap-1.5 mb-1">
                                                         {partido.grupo && (
                                                             <Chip
@@ -470,31 +476,31 @@ const ESTADO_UI = {
                                                     )}
 
                                                     {partido.cancha && (
-                                                        <div className="flex items-center gap-1">
-                                                            <LocationOnIcon fontSize="inherit" /> {partido.cancha}
+                                                        <div className="flex items-center gap-1 truncate">
+                                                            <LocationOnIcon fontSize="inherit" /> <span className="truncate">{partido.cancha}</span>
                                                         </div>
                                                     )}
 
                                                     {(() => {
                                                         const principal = partido.arbitros?.find((a) => a.pivot.rol === 'PRINCIPAL');
                                                         return principal ? (
-                                                            <div className="flex items-center gap-1">
-                                                                <GavelIcon fontSize="inherit" /> {principal.apellidos} {principal.nombres}
+                                                            <div className="flex items-center gap-1 truncate">
+                                                                <GavelIcon fontSize="inherit" /> <span className="truncate">{principal.apellidos} {principal.nombres}</span>
                                                             </div>
                                                         ) : null;
                                                     })()}
                                                 </div>
 
                                                 {/* Marcador Versus */}
-                                                <div className="flex-1 flex items-center justify-center gap-4 w-full">
-                                                    <span className="flex-1 text-right font-semibold text-slate-800 text-sm">
+                                                <div className="flex-1 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4 w-full min-w-0">
+                                                    <span className="text-right font-semibold text-slate-800 text-xs sm:text-sm leading-tight break-words">
                                                         {partido.equipo_local?.nombre}
                                                     </span>
 
-                                                    <div className="px-4 py-1.5 bg-slate-100 rounded-lg font-bold text-slate-800 min-w-[96px] text-center border">
+                                                    <div className="px-2.5 sm:px-4 py-1.5 bg-slate-100 rounded-lg font-bold text-slate-800 min-w-[76px] sm:min-w-[96px] text-center border shrink-0">
                                                         {partido.estado === 'FINALIZADO' || partido.estado === 'EN_JUEGO' ? (
                                                             <div>
-                                                                <div>{`${partido.goles_local ?? 0} - ${partido.goles_visitante ?? 0}`}</div>
+                                                                <div className="text-sm sm:text-base">{`${partido.goles_local ?? 0} - ${partido.goles_visitante ?? 0}`}</div>
                                                                 {partido.penales_local != null && partido.penales_visitante != null && (
                                                                     <div className="text-[10px] font-semibold text-indigo-600">
                                                                         {`Pen: ${partido.penales_local} - ${partido.penales_visitante}`}
@@ -506,76 +512,77 @@ const ESTADO_UI = {
                                                         )}
                                                     </div>
 
-                                                    <span className="flex-1 text-left font-semibold text-slate-800 text-sm">
+                                                    <span className="text-left font-semibold text-slate-800 text-xs sm:text-sm leading-tight break-words">
                                                         {partido.equipo_visitante?.nombre}
                                                     </span>
                                                 </div>
 
                                                 {/* Estado y Edición */}
-{(() => {
-    const ui = ESTADO_UI[partido.estado] || ESTADO_UI.PROGRAMADO;
-    const tieneArbitros = (partido.arbitros?.length || 0) > 0;
+                                                {(() => {
+                                                    const ui = ESTADO_UI[partido.estado] || ESTADO_UI.PROGRAMADO;
+                                                    const tieneArbitros = (partido.arbitros?.length || 0) > 0;
 
-    return (
-        <div className="flex items-center justify-end gap-2 w-full md:w-auto">
-            {/* Contenedor de ancho fijo para alinear columnas */}
-            <div className="w-[108px] flex justify-end">
-                <Chip
-                    label={
-                        <span className="flex items-center gap-1.5 font-medium">
-                            {partido.estado === 'EN_JUEGO' && (
-    <span className="relative flex h-2 w-2">
-        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
-        <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
-    </span>
-)}
-                            {ui.label}
-                        </span>
-                    }
-                    size="small"
-                    color={ui.color}
-                    variant={partido.estado === 'PROGRAMADO' ? 'outlined' : 'filled'}
-                    sx={{ fontSize: '0.72rem' }}
-                />
-            </div>
+                                                    return (
+                                                        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full lg:w-auto shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+                                                            <div className="flex items-center gap-2">
+                                                                <div className="w-[100px] sm:w-[108px] flex justify-start sm:justify-end shrink-0">
+                                                                    <Chip
+                                                                        label={
+                                                                            <span className="flex items-center gap-1.5 font-medium whitespace-nowrap">
+                                                                                {partido.estado === 'EN_JUEGO' && (
+                                                                                    <span className="relative flex h-2 w-2">
+                                                                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
+                                                                                        <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
+                                                                                    </span>
+                                                                                )}
+                                                                                {ui.label}
+                                                                            </span>
+                                                                        }
+                                                                        size="small"
+                                                                        color={ui.color}
+                                                                        variant={partido.estado === 'PROGRAMADO' ? 'outlined' : 'filled'}
+                                                                        sx={{ fontSize: '0.72rem' }}
+                                                                    />
+                                                                </div>
 
-            {/* Acciones rápidas con Tooltip */}
-            <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg p-0.5">
-                <Tooltip title="Programar hora, cancha o estado" arrow>
-                    <IconButton
-                        size="small"
-                        color="primary"
-                        onClick={() => openEditModal(partido)}
-                    >
-                        <EditIcon sx={{ fontSize: 17 }} />
-                    </IconButton>
-                </Tooltip>
+                                                                {/* Acciones rápidas con Tooltip */}
+                                                                <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg p-0.5 shrink-0">
+                                                                    <Tooltip title="Programar hora, cancha o estado" arrow>
+                                                                        <IconButton
+                                                                            size="small"
+                                                                            color="primary"
+                                                                            onClick={() => openEditModal(partido)}
+                                                                        >
+                                                                            <EditIcon sx={{ fontSize: 17 }} />
+                                                                        </IconButton>
+                                                                    </Tooltip>
 
-                <Tooltip
-                    title={tieneArbitros ? `Árbitros asignados (${partido.arbitros.length})` : 'Asignar árbitros'}
-                    arrow
-                >
-                    <IconButton
-                        size="small"
-                        color={tieneArbitros ? 'secondary' : 'default'}
-                        onClick={() => setArbitrosPartido(partido)}
-                    >
-                        <GavelIcon sx={{ fontSize: 17 }} />
-                    </IconButton>
-                </Tooltip>
-            </div>
+                                                                    <Tooltip
+                                                                        title={tieneArbitros ? `Árbitros asignados (${partido.arbitros.length})` : 'Asignar árbitros'}
+                                                                        arrow
+                                                                    >
+                                                                        <IconButton
+                                                                            size="small"
+                                                                            color={tieneArbitros ? 'secondary' : 'default'}
+                                                                            onClick={() => setArbitrosPartido(partido)}
+                                                                        >
+                                                                            <GavelIcon sx={{ fontSize: 17 }} />
+                                                                        </IconButton>
+                                                                    </Tooltip>
+                                                                </div>
+                                                            </div>
 
-            {/* Botón contextual según estado */}
-            <Link
-                href={route('tenant.partidos.en-vivo', partido.id)}
-                className={`inline-flex items-center justify-center gap-1.5 min-w-[104px] text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors ${ui.ctaStyle}`}
-            >
-                <SportsSoccerIcon sx={{ fontSize: 16 }} />
-                <span>{ui.cta}</span>
-            </Link>
-        </div>
-    );
-})()}
+                                                            {/* Botón contextual según estado */}
+                                                            <Link
+                                                                href={route('tenant.partidos.en-vivo', partido.id)}
+                                                                className={`inline-flex items-center justify-center gap-1.5 min-w-[104px] text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors whitespace-nowrap shrink-0 ${ui.ctaStyle}`}
+                                                            >
+                                                                <SportsSoccerIcon sx={{ fontSize: 16 }} />
+                                                                <span>{ui.cta}</span>
+                                                            </Link>
+                                                        </div>
+                                                    );
+                                                })()}
 
                                             </div>
                                         ))
@@ -617,7 +624,7 @@ const ESTADO_UI = {
 
                                 {crucesEditables.map((cruce, idx) => (
                                     <div key={cruce.llave} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
-                                        <div className="flex justify-between items-center text-xs font-bold text-slate-700">
+                                        <div className="flex flex-wrap justify-between items-center gap-1 text-xs font-bold text-slate-700">
                                             <span>{`LLAVE #${cruce.llave}`}</span>
                                             <span className="text-slate-400 font-normal">
                                                 {`Sugerido: ${cruce.etiqueta_local} vs ${cruce.etiqueta_visitante}`}
@@ -659,11 +666,11 @@ const ESTADO_UI = {
                                 ))}
                             </Stack>
                         </DialogContent>
-                        <DialogActions sx={{ px: 3, py: 2 }}>
-                            <Button onClick={() => setIsPlayoffModalOpen(false)} disabled={isGeneratingPlayoffs}>
+                        <DialogActions sx={{ px: 3, py: 2, flexDirection: { xs: 'column-reverse', sm: 'row' }, gap: 1 }}>
+                            <Button onClick={() => setIsPlayoffModalOpen(false)} disabled={isGeneratingPlayoffs} sx={{ width: { xs: '100%', sm: 'auto' } }}>
                                 Cancelar
                             </Button>
-                            <Button type="submit" variant="contained" color="success" disabled={isGeneratingPlayoffs}>
+                            <Button type="submit" variant="contained" color="success" disabled={isGeneratingPlayoffs} sx={{ width: { xs: '100%', sm: 'auto' } }}>
                                 {isGeneratingPlayoffs ? 'Generando...' : `Confirmar y Generar ${playoffs.fase_label || ''}`}
                             </Button>
                         </DialogActions>
@@ -713,7 +720,7 @@ const ESTADO_UI = {
                                     </Select>
                                 </FormControl>
 
-                                <Stack direction="row" spacing={2}>
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                                     <TextField
                                         disabled
                                         label={`Goles ${selectedPartido?.equipo_local?.nombre || 'Local'}`}
@@ -725,7 +732,7 @@ const ESTADO_UI = {
                                         helperText={errors.goles_local}
                                     />
                                     <TextField
-                                    disabled
+                                        disabled
                                         label={`Goles ${selectedPartido?.equipo_visitante?.nombre || 'Visitante'}`}
                                         type="number"
                                         fullWidth
@@ -737,7 +744,7 @@ const ESTADO_UI = {
                                 </Stack>
 
                                 {esPartidoEliminatorio && (
-                                    <Stack direction="row" spacing={2}>
+                                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                                         <TextField
                                             label="Penales Local (si empatan)"
                                             type="number"
@@ -756,9 +763,11 @@ const ESTADO_UI = {
                                 )}
                             </Stack>
                         </DialogContent>
-                        <DialogActions sx={{ px: 3, py: 2 }}>
-                            <Button onClick={closeEditModal} disabled={processing}>Cancelar</Button>
-                            <Button type="submit" variant="contained" disabled={processing}>
+                        <DialogActions sx={{ px: 3, py: 2, flexDirection: { xs: 'column-reverse', sm: 'row' }, gap: 1 }}>
+                            <Button onClick={closeEditModal} disabled={processing} sx={{ width: { xs: '100%', sm: 'auto' } }}>
+                                Cancelar
+                            </Button>
+                            <Button type="submit" variant="contained" disabled={processing} sx={{ width: { xs: '100%', sm: 'auto' } }}>
                                 {processing ? 'Guardando...' : 'Guardar Cambios'}
                             </Button>
                         </DialogActions>
@@ -772,10 +781,13 @@ const ESTADO_UI = {
                     onClose={() => setArbitrosPartido(null)}
                 />
             </div>
-            <PlayoffBracket
-    jornadasConPartidos={jornadasConPartidos}
-    onEdit={openEditModal}
-/>
+            <div className="px-3 sm:px-6 pb-6 min-w-0 overflow-x-auto">
+                <PlayoffBracket
+                    jornadasConPartidos={jornadasConPartidos}
+                    onEdit={openEditModal}
+                />
+            </div>
         </TenantLayout>
     );
 }
+

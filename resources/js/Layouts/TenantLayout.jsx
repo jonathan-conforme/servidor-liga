@@ -62,10 +62,10 @@ export default function TenantLayout({ header, children }) {
             </a>
 
             {/* MOBILE HEADER */}
-            <div className="bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 py-3 flex items-center justify-between md:hidden sticky top-0 z-40">
-                <Link href="/" className="flex items-center gap-2.5">
-                    <ApplicationLogo className="h-8 w-auto" />
-                    <span className="font-bold text-slate-900 tracking-tight">Liga Manager</span>
+            <div className="bg-white/95 backdrop-blur border-b border-slate-200/80 px-3.5 py-2.5 flex items-center justify-between md:hidden sticky top-0 z-40">
+                <Link href="/" className="flex items-center gap-2.5 min-w-0">
+                    <ApplicationLogo className="h-9 w-9 shrink-0 rounded-full object-cover" />
+                    <span className="font-bold text-slate-900 tracking-tight truncate">Liga Manager</span>
                 </Link>
 
                 <button
@@ -73,7 +73,7 @@ export default function TenantLayout({ header, children }) {
                     aria-label={isSidebarOpen ? 'Cerrar menú' : 'Abrir menú'}
                     aria-expanded={isSidebarOpen}
                     aria-controls="menu-lateral"
-                    className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors"
+                    className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors shrink-0"
                 >
                     {isSidebarOpen ? <CloseIcon fontSize="small" /> : <MenuIcon fontSize="small" />}
                 </button>
@@ -91,12 +91,14 @@ export default function TenantLayout({ header, children }) {
                 `}
             >
                 {/* LOGO HEADER */}
-                <div className="h-16 flex items-center justify-between px-6 border-b border-slate-100 shrink-0">
-                    <Link href="/" className="flex items-center gap-2.5">
-                        <ApplicationLogo className="h-8 w-auto" />
-                        <div className="leading-tight">
-                            <span className="font-bold text-slate-900 tracking-tight block">Liga Manager</span>
-                            <span className="text-[10px] font-semibold uppercase tracking-widest text-indigo-600">
+                <div className="h-20 flex items-center justify-between px-4 border-b border-slate-100 shrink-0">
+                    <Link href="/" className="flex items-center gap-3 min-w-0">
+                        <ApplicationLogo className="h-12 w-12 shrink-0 rounded-full object-cover" />
+                        <div className="leading-tight min-w-0">
+                            <span className="font-bold text-base text-slate-900 tracking-tight block truncate">
+                                Liga Manager
+                            </span>
+                            <span className="text-[10px] font-semibold uppercase tracking-widest text-indigo-600 block truncate">
                                 Panel Oficial
                             </span>
                         </div>
@@ -104,7 +106,7 @@ export default function TenantLayout({ header, children }) {
 
                     <button
                         onClick={() => setIsSidebarOpen(false)}
-                        className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+                        className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 shrink-0"
                         aria-label="Cerrar menú"
                     >
                         <CloseIcon fontSize="small" />
@@ -136,19 +138,17 @@ export default function TenantLayout({ header, children }) {
                                                 aria-current={active ? 'page' : undefined}
                                                 className={`
                                                     group flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all duration-150
-                                                    ${
-                                                        active
-                                                            ? 'bg-indigo-50/90 text-indigo-700 font-semibold shadow-xs ring-1 ring-indigo-600/10'
-                                                            : 'text-slate-600 font-medium hover:bg-slate-50 hover:text-slate-900'
+                                                    ${active
+                                                        ? 'bg-indigo-50/90 text-indigo-700 font-semibold shadow-xs ring-1 ring-indigo-600/10'
+                                                        : 'text-slate-600 font-medium hover:bg-slate-50 hover:text-slate-900'
                                                     }
                                                 `}
                                             >
                                                 <span
-                                                    className={`transition-colors ${
-                                                        active
+                                                    className={`transition-colors ${active
                                                             ? 'text-indigo-600'
                                                             : 'text-slate-400 group-hover:text-slate-600'
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {link.icon}
                                                 </span>
@@ -279,11 +279,15 @@ export default function TenantLayout({ header, children }) {
                     </div>
                 )}
 
-                <main id="contenido-principal" tabIndex={-1} className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto focus:outline-none">
+                <main
+                    id="contenido-principal"
+                    tabIndex={-1}
+                    className="flex-1 px-2 py-3 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto focus:outline-none"
+                >
                     {!tenantSinSuscripcion && header && (
-                        <div className="mb-6">
+                        <div className="mb-4 sm:mb-6 px-1 sm:px-0">
                             {typeof header === 'string' ? (
-                                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{header}</h1>
+                                <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">{header}</h1>
                             ) : (
                                 header
                             )}
@@ -292,7 +296,7 @@ export default function TenantLayout({ header, children }) {
 
                     {/* BLOQUEO VISUAL DEL PANEL CENTRAL */}
                     {tenantSinSuscripcion ? (
-                        <div className="bg-white rounded-2xl border border-slate-200/80 p-10 sm:p-12 shadow-xs text-center max-w-xl mx-auto mt-8">
+                        <div className="bg-white rounded-2xl border border-slate-200/80 p-8 sm:p-12 shadow-xs text-center max-w-xl mx-auto mt-8">
                             <div className="w-16 h-16 bg-amber-50 text-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-amber-200">
                                 <WarningAmberOutlinedIcon fontSize="large" />
                             </div>
@@ -303,7 +307,7 @@ export default function TenantLayout({ header, children }) {
                             </p>
                         </div>
                     ) : (
-                        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs">
+                        <div className="min-w-0 bg-white rounded-none sm:rounded-2xl border-y sm:border border-slate-200/80 px-3 py-4 sm:p-6 shadow-xs overflow-x-clip">
                             {children}
                         </div>
                     )}

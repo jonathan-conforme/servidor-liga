@@ -36,20 +36,25 @@ export function Balon({ className = 'h-12 w-12' }) {
 function LogoLiga({ compacto = false }) {
     return (
         <div className="relative z-20 flex items-center gap-3">
-            <div className="relative">
-                <div className="absolute -inset-1 rounded-full border-2 border-yellow-400" />
-                <Balon className={compacto ? 'h-10 w-10' : 'h-12 w-12'} />
-            </div>
+    <div className="relative">
+        <div className="absolute -inset-1 rounded-full border-2 border-yellow-400" />
+        <img
+            src="/images/logo.webp"
+            alt="Liga Manager"
+            className={`${compacto ? 'h-10 w-10' : 'h-12 w-12'} rounded-full object-cover object-center relative z-10`}
+        />
+    </div>
 
-            <span
-                className={`font-extrabold uppercase leading-[0.85] tracking-tight text-white ${compacto ? 'text-xl' : 'text-3xl'
-                    }`}
-                style={{ fontFamily: fontTitulo }}
-            >
-                LIGA
-                <span className="block text-yellow-400">MANAGER</span>
-            </span>
-        </div>
+    <span
+        className={`font-extrabold uppercase leading-[0.85] tracking-tight text-white ${
+            compacto ? 'text-xl' : 'text-3xl'
+        }`}
+        style={{ fontFamily: fontTitulo }}
+    >
+        LIGA
+        <span className="block text-yellow-400">MANAGER</span>
+    </span>
+</div>
     );
 }
 

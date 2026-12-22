@@ -263,7 +263,7 @@ export default function Index({
 
     return (
         <TenantLayout>
-            <div className="p-6">
+            <div className="p-3 sm:p-6 min-w-0">
                 <Head title="Inscripciones y Plantillas" />
 
                 {pageErrors.grupos && (
@@ -272,14 +272,18 @@ export default function Index({
                     </Alert>
                 )}
 
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Inscripciones y Plantillas</h1>
-                        <p className="text-sm text-gray-500">Asigna equipos, grupos y dorsales de los jugadores por torneo</p>
+                <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center mb-4 sm:mb-6 gap-3 sm:gap-4 min-w-0">
+                    <div className="min-w-0">
+                        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                            Inscripciones y Plantillas
+                        </h1>
+                        <p className="text-xs sm:text-sm text-gray-500">
+                            Asigna equipos, grupos y dorsales de los jugadores por torneo
+                        </p>
                     </div>
 
-                    <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap>
-                        <FormControl size="small" sx={{ minWidth: 220 }}>
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full md:w-auto min-w-0">
+                        <FormControl size="small" sx={{ width: { xs: '100%', sm: 220 }, flexShrink: 0 }}>
                             <InputLabel id="select-torneo-label">Torneo Seleccionado</InputLabel>
                             <Select
                                 labelId="select-torneo-label"
@@ -302,6 +306,7 @@ export default function Index({
                                 startIcon={<ShuffleIcon />}
                                 onClick={handleSortearGrupos}
                                 disabled={!torneoSeleccionado || inscripciones.length === 0 || isSortingGrupos}
+                                sx={{ width: { xs: '100%', sm: 'auto' }, whiteSpace: 'nowrap', flexShrink: 0 }}
                             >
                                 {isSortingGrupos ? 'Sorteando...' : 'Sortear Grupos'}
                             </Button>
@@ -312,24 +317,25 @@ export default function Index({
                             color="primary"
                             onClick={openEquipoModal}
                             disabled={!torneoSeleccionado}
+                            sx={{ width: { xs: '100%', sm: 'auto' }, whiteSpace: 'nowrap', flexShrink: 0, minWidth: 'fit-content' }}
                         >
                             + Inscribir Equipo
                         </Button>
-                    </Stack>
+                    </div>
                 </div>
 
                 {/* TABLA DE EQUIPOS INSCRITOS */}
-                <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white my-6">
-                    <table className="min-w-full w-full bg-white">
+                <div className="overflow-x-auto -mx-3 sm:mx-0 rounded-none sm:rounded-2xl border-y sm:border border-slate-200 bg-white my-4 sm:my-6">
+                    <table className="min-w-[680px] w-full bg-white">
                         <thead>
                             <tr className="bg-slate-50 text-slate-500 uppercase text-xs font-semibold tracking-wider border-b border-slate-200">
-                                <th className="py-3 px-6 text-left">Equipo</th>
-                                <th className="py-3 px-6 text-left">Categoría</th>
+                                <th className="py-2.5 px-3 sm:py-3 sm:px-6 text-left">Equipo</th>
+                                <th className="py-2.5 px-3 sm:py-3 sm:px-6 text-left">Categoría</th>
                                 {esTorneoDeGrupos && (
-                                    <th className="py-3 px-6 text-left">Grupo</th>
+                                    <th className="py-2.5 px-3 sm:py-3 sm:px-6 text-left">Grupo</th>
                                 )}
-                                <th className="py-3 px-6 text-center">Plantilla Fichada</th>
-                                <th className="py-3 px-6 text-center">Acciones</th>
+                                <th className="py-2.5 px-3 sm:py-3 sm:px-6 text-center whitespace-nowrap">Plantilla Fichada</th>
+                                <th className="py-2.5 px-3 sm:py-3 sm:px-6 text-center whitespace-nowrap">Acciones</th>
                             </tr>
                         </thead>
                         <tbody className="text-slate-600 text-sm">
@@ -342,19 +348,19 @@ export default function Index({
                             ) : (
                                 inscripciones.map((item) => (
                                     <tr key={item.id} className="border-b border-slate-100 last:border-0 transition-colors hover:bg-slate-50/80">
-                                        <td className="py-3 px-6 text-left whitespace-nowrap">
-                                            <div className="flex items-center gap-3">
+                                        <td className="py-2.5 px-3 sm:py-3 sm:px-6 text-left whitespace-nowrap">
+                                            <div className="flex items-center gap-2.5 sm:gap-3">
                                                 <Avatar sx={{ bgcolor: 'primary.main' }}>
                                                     <SportsFootballIcon />
                                                 </Avatar>
                                                 <div className="font-medium text-gray-900">{item.equipo?.nombre}</div>
                                             </div>
                                         </td>
-                                        <td className="py-3 px-6 text-left">
+                                        <td className="py-2.5 px-3 sm:py-3 sm:px-6 text-left whitespace-nowrap">
                                             <Chip label={item.categoria?.nombre || 'General'} size="small" color="info" variant="outlined" />
                                         </td>
                                         {esTorneoDeGrupos && (
-                                            <td className="py-3 px-6 text-left">
+                                            <td className="py-2.5 px-3 sm:py-3 sm:px-6 text-left whitespace-nowrap">
                                                 <FormControl size="small" sx={{ minWidth: 140 }}>
                                                     <Select
                                                         displayEmpty
@@ -378,7 +384,7 @@ export default function Index({
                                                 </FormControl>
                                             </td>
                                         )}
-                                        <td className="py-3 px-6 text-center">
+                                        <td className="py-2.5 px-3 sm:py-3 sm:px-6 text-center whitespace-nowrap">
                                             <Chip
                                                 icon={<GroupsIcon />}
                                                 label={`${item.jugadores?.length || 0} Jugadores`}
@@ -386,13 +392,14 @@ export default function Index({
                                                 size="small"
                                             />
                                         </td>
-                                        <td className="py-3 px-6 text-center">
+                                        <td className="py-2.5 px-3 sm:py-3 sm:px-6 text-center whitespace-nowrap">
                                             <Stack direction="row" spacing={1} justifyContent="center">
                                                 <Button
                                                     size="small"
                                                     variant="outlined"
                                                     startIcon={<BadgeIcon />}
                                                     onClick={() => openRosterModal(item)}
+                                                    sx={{ whiteSpace: 'nowrap', flexShrink: 0 }}
                                                 >
                                                     Fichar Plantilla
                                                 </Button>
@@ -486,7 +493,7 @@ export default function Index({
                     <DialogTitle>
                         {/* [PAGINACIÓN BACKEND] Muestra contador total de seleccionados en todas las páginas */}
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span>
+                            <span className="text-base sm:text-xl">
                                 Plantilla de Jugadores: {selectedInscripcion?.equipo?.nombre} ({selectedInscripcion?.categoria?.nombre || 'General'})
                             </span>
                             <Chip
@@ -523,19 +530,19 @@ export default function Index({
                                         </InputAdornment>
                                     ),
                                 }}
-                                sx={{ minWidth: 240 }}
+                                sx={{ width: { xs: '100%', sm: 260 } }}
                             />
                         </div>
 
-                        <div className="max-h-96 overflow-y-auto border rounded-t">
-                            <table className="min-w-full w-full">
+                        <div className="max-h-96 overflow-x-auto overflow-y-auto border rounded-t">
+                            <table className="min-w-[560px] w-full">
                                 <thead className="sticky top-0 bg-gray-100 shadow-sm z-10">
                                     <tr className="text-xs text-gray-600">
-                                        <th className="p-2 text-left">Fichar</th>
+                                        <th className="p-2 text-left whitespace-nowrap">Fichar</th>
                                         <th className="p-2 text-left">Jugador</th>
-                                        <th className="p-2 text-left">Cédula</th>
-                                        <th className="p-2 text-left">Estado / Restricción</th>
-                                        <th className="p-2 text-center w-28">N° Dorsal</th>
+                                        <th className="p-2 text-left whitespace-nowrap">Cédula</th>
+                                        <th className="p-2 text-left whitespace-nowrap">Estado / Restricción</th>
+                                        <th className="p-2 text-center w-20 sm:w-28 whitespace-nowrap">N° Dorsal</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -567,7 +574,7 @@ export default function Index({
                                                             color="primary"
                                                         />
                                                     </td>
-                                                    <td className="p-2 font-medium text-gray-800">
+                                                    <td className="p-2 font-medium text-gray-800 whitespace-nowrap">
                                                         {j.nombre_completo}
                                                         {j.edad !== null && (
                                                             <span className="text-xs text-gray-400 block font-normal">
@@ -575,8 +582,8 @@ export default function Index({
                                                             </span>
                                                         )}
                                                     </td>
-                                                    <td className="p-2 text-xs text-gray-500">{j.cedula || 'N/A'}</td>
-                                                    <td className="p-2 text-xs">
+                                                    <td className="p-2 text-xs text-gray-500 whitespace-nowrap">{j.cedula || 'N/A'}</td>
+                                                    <td className="p-2 text-xs whitespace-nowrap">
                                                         {j.ocupadoPor ? (
                                                             <Chip label={`En: ${j.ocupadoPor}`} size="small" color="error" variant="outlined" />
                                                         ) : j.noAptoPorEdad ? (
@@ -615,9 +622,17 @@ export default function Index({
                                 setRosterPage(0);
                             }}
                             rowsPerPageOptions={[10, 20, 50]}
-                            labelRowsPerPage="Jugadores por página:"
+                            labelRowsPerPage="Por pág:"
                             labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`}
                             className="border-x border-b rounded-b bg-gray-50"
+                            sx={{
+                                '.MuiTablePagination-toolbar': {
+                                    flexWrap: 'wrap',
+                                    justifyContent: { xs: 'center', sm: 'flex-end' },
+                                    gap: 0.5,
+                                    px: { xs: 1, sm: 2 },
+                                },
+                            }}
                         />
                     </DialogContent>
                     <DialogActions sx={{ px: 3, py: 2 }}>

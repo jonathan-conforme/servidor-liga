@@ -145,30 +145,31 @@ export default function Index({ auth, torneos }) {
 
     return (
         <TenantLayout>
-            <div className="p-6">
+            <div className="p-4 sm:p-6 min-w-0">
                 <Head title="Torneos" />
 
-                <div className="flex justify-between items-center mb-6">
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-900">Torneos y Campeonatos</h1>
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
+                    <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Torneos y Campeonatos</h1>
                     <Button
                         variant="contained"
                         color="primary"
                         onClick={openCreateModal}
+                        sx={{ width: { xs: '100%', sm: 'auto' }, whiteSpace: 'nowrap' }}
                     >
                         + Nuevo Torneo
                     </Button>
                 </div>
 
                 {/* TABLA DE TORNEOS */}
-                <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white my-6">
+                <div className="overflow-x-auto touch-pan-x rounded-2xl border border-slate-200 bg-white my-6">
                     <table className="min-w-full w-full bg-white">
                         <thead>
                             <tr className="bg-slate-50 text-slate-500 uppercase text-xs font-semibold tracking-wider border-b border-slate-200">
-                                <th className="py-3 px-6 text-left">Torneo</th>
-                                <th className="py-3 px-6 text-left">Formato</th>
-                                <th className="py-3 px-6 text-left">Fechas</th>
-                                <th className="py-3 px-6 text-center">Estado</th>
-                                <th className="py-3 px-6 text-center">Acciones</th>
+                                <th className="py-3 px-4 sm:px-6 text-left whitespace-nowrap">Torneo</th>
+                                <th className="py-3 px-4 sm:px-6 text-left whitespace-nowrap">Formato</th>
+                                <th className="py-3 px-4 sm:px-6 text-left whitespace-nowrap">Fechas</th>
+                                <th className="py-3 px-4 sm:px-6 text-center whitespace-nowrap">Estado</th>
+                                <th className="py-3 px-4 sm:px-6 text-center whitespace-nowrap">Acciones</th>
                             </tr>
                         </thead>
                         <tbody className="text-slate-600 text-sm">
@@ -182,9 +183,9 @@ export default function Index({ auth, torneos }) {
                                 listaTorneos.map((torneo) => (
                                     <tr key={torneo.id} className="border-b border-slate-100 last:border-0 transition-colors hover:bg-slate-50/80">
                                         {/* Avatar e Info Principal */}
-                                        <td className="py-3 px-6 text-left whitespace-nowrap">
+                                        <td className="py-3 px-4 sm:px-6 text-left whitespace-nowrap">
                                             <div className="flex items-center gap-3">
-                                                <Avatar sx={{ bgcolor: 'amber.main', backgroundColor: '#f59e0b' }}>
+                                                <Avatar sx={{ bgcolor: '#f59e0b', flexShrink: 0 }}>
                                                     <EmojiEventsIcon />
                                                 </Avatar>
                                                 <div>
@@ -194,7 +195,7 @@ export default function Index({ auth, torneos }) {
                                             </div>
                                         </td>
                                         {/* Formato y Clasificados */}
-                                        <td className="py-3 px-6 text-left">
+                                        <td className="py-3 px-4 sm:px-6 text-left whitespace-nowrap">
                                             <div className="font-semibold text-gray-700">{torneo.tipo_competicion}</div>
                                             {torneo.tipo_competicion === 'GRUPOS_ELIMINACION' && (
                                                 <div className="text-xs text-gray-500">
@@ -210,18 +211,18 @@ export default function Index({ auth, torneos }) {
                                             )}
                                         </td>
                                         {/* Fechas */}
-                                        <td className="py-3 px-6 text-left">
+                                        <td className="py-3 px-4 sm:px-6 text-left whitespace-nowrap">
                                             <div className="text-gray-700">Inicio: {torneo.fecha_inicio}</div>
                                             <div className="text-xs text-gray-500">
                                                 Fin: {torneo.fecha_fin || 'Sin definir'}
                                             </div>
                                         </td>
                                         {/* Estado */}
-                                        <td className="py-3 px-6 text-center">
+                                        <td className="py-3 px-4 sm:px-6 text-center whitespace-nowrap">
                                             {renderEstadoChip(torneo.estado)}
                                         </td>
                                         {/* Acciones */}
-                                        <td className="py-3 px-6 text-center">
+                                        <td className="py-3 px-4 sm:px-6 text-center whitespace-nowrap">
                                             <Stack direction="row" spacing={1} justifyContent="center">
                                                 <IconButton
                                                     color="primary"
@@ -264,7 +265,7 @@ export default function Index({ auth, torneos }) {
                     <Box component="form" onSubmit={submit} noValidate>
                         <DialogContent>
                             <Stack spacing={2.5} sx={{ mt: 1 }}>
-                                <Stack direction="row" spacing={2}>
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                                     <TextField
                                         id="nombre"
                                         label="Nombre del Torneo"
@@ -281,7 +282,7 @@ export default function Index({ auth, torneos }) {
                                         label="Año"
                                         variant="outlined"
                                         type="number"
-                                        sx={{ width: 140 }}
+                                        sx={{ width: { xs: '100%', sm: 140 } }}
                                         required
                                         value={data.anio}
                                         onChange={(e) => setData('anio', e.target.value)}
@@ -290,7 +291,7 @@ export default function Index({ auth, torneos }) {
                                     />
                                 </Stack>
 
-                                <Stack direction="row" spacing={2}>
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                                     <TextField
                                         id="fecha_inicio"
                                         label="Fecha de Inicio"
@@ -318,7 +319,7 @@ export default function Index({ auth, torneos }) {
                                     />
                                 </Stack>
 
-                                <Stack direction="row" spacing={2}>
+                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                                     <FormControl fullWidth error={!!errors.tipo_competicion}>
                                         <InputLabel id="tipo_competicion-label">Tipo de Competición</InputLabel>
                                         <Select
@@ -362,7 +363,7 @@ export default function Index({ auth, torneos }) {
 
                                     return (
                                         <Stack spacing={1.5}>
-                                            <Stack direction="row" spacing={2}>
+                                            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                                                 <TextField
                                                     label="Cantidad de Grupos"
                                                     type="number"
@@ -431,7 +432,7 @@ export default function Index({ auth, torneos }) {
 
                                 <div className="border-t pt-2">
                                     <h4 className="text-sm font-semibold text-gray-700 mb-2">Reglas de Juego</h4>
-                                    <div className="grid grid-cols-2 gap-2">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                         <FormControlLabel
                                             control={
                                                 <Switch
@@ -509,3 +510,4 @@ export default function Index({ auth, torneos }) {
         </TenantLayout>
     );
 }
+

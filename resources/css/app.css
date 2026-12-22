@@ -91,6 +91,11 @@
     }
 }
 
+.page-header-actions :is(a, button) {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
 /* Animación de entrada de los avisos (toast) */
 @keyframes toast-in {
     from {
