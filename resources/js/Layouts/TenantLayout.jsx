@@ -33,7 +33,7 @@ export default function TenantLayout({ header, children }) {
 
         return () => {
             document.removeEventListener('keydown', alPresionar);
-            document.body.style.overflow = overflowPrevio;
+            document.body.style.overflow = overflowPrevio || '';
         };
     }, [isSidebarOpen]);
 
@@ -52,7 +52,7 @@ export default function TenantLayout({ header, children }) {
     const primaryRole = roles[0] || 'Liga Activa';
 
     return (
-        <div className="min-h-screen bg-slate-50/80 flex flex-col md:flex-row">
+        <div className="min-h-dvh bg-slate-50/80 flex flex-col md:flex-row overflow-x-clip">
             {/* Enlace de salto para teclado y lectores de pantalla */}
             <a
                 href="#contenido-principal"
@@ -87,7 +87,7 @@ export default function TenantLayout({ header, children }) {
                     ${isSidebarOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full'}
                     transition-transform duration-200 ease-out
                     md:translate-x-0 md:sticky md:top-0 md:h-screen md:flex md:shadow-none
-                    flex-col justify-between shrink-0
+                    flex flex-col justify-between shrink-0 min-h-0
                 `}
             >
                 {/* LOGO HEADER */}
@@ -112,7 +112,10 @@ export default function TenantLayout({ header, children }) {
                 </div>
 
                 {/* NAVEGACIÓN AGRUPADA CON SCROLL INDEPENDIENTE */}
-                <nav aria-label="Navegación principal" className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+                <nav
+                    aria-label="Navegación principal"
+                    className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-4 space-y-5"
+                >
                     {!tenantSinSuscripcion ? (
                         menuSections.map((section) => (
                             <div key={section.title}>
@@ -309,3 +312,4 @@ export default function TenantLayout({ header, children }) {
         </div>
     );
 }
+
