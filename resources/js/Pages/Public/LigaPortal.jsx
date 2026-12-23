@@ -3,7 +3,7 @@ import { Head, router } from '@inertiajs/react';
 import PublicLayout from '@/Layouts/PublicLayout';
 import EmptyState from '@/Components/EmptyState';
 import { TextField, MenuItem, Chip } from '@mui/material';
-import NotificacionesLigaBanner from '../../NotificacionesLigaBanner';
+import NotificacionesLigaBanner from './Partials/NotificacionesLigaBanner';
 import {
     EmojiEvents as EmojiEventsIcon,
     SportsSoccer as SportsSoccerIcon,

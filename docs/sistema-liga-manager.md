@@ -244,5 +244,17 @@ Migraciones nuevas: `2026_12_22_000100` (permisos multimedia), `2026_12_22_00020
 ### Pendientes conocidos
 - Anular un pago no descuenta los días que sumó; al volver a `PAGADO` los suma otra vez.
 - Eliminar una inscripción no hace nada: el parámetro de la ruta no coincide con el del controlador.
-- Las notificaciones push no se envían en ningún plan: `EventoLigaPush::enviarALiga` no se llama desde ningún sitio. El portal solo muestra avisos con la página abierta.
+- Las notificaciones push no se han probado en un celular real (ver sección 9).
 - Las pantallas nuevas no se han probado en un navegador; las pruebas automáticas cubren el servidor.
+
+## 9. Notificaciones push
+
+Al registrar un evento de un partido (`EventoPartidoService`) se envía un push a los dispositivos que siguen la liga, si su plan tiene `permite_notificaciones`. Eliminar un evento no avisa.
+
+Requisitos:
+1. Claves VAPID en `.env` (`php artisan webpush:vapid` las genera; no cambiarlas después, porque los suscritos dejarían de recibir).
+2. `npm run build` después de poner las claves.
+3. Un worker de colas activo: `php artisan queue:work`.
+4. HTTPS, o `localhost` / `127.0.0.1` para probar en la computadora.
+
+En iPhone no funcionan todavía: iOS exige que el sitio esté instalado en la pantalla de inicio y falta el `manifest` de la aplicación web.

@@ -5,6 +5,7 @@ namespace App\Services\Tenant;
 use App\Events\EventoPartidoEnVivo;
 use App\Models\Tenant\EventoPartido;
 use App\Models\Tenant\Partido;
+use App\Notifications\EventoLigaPush;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -207,7 +208,7 @@ class EventoPartidoService
         };
 
         // Ejecutar SOLO cuando MySQL haya confirmado el COMMIT de los goles y eventos
-        DB::afterCommit(function () use ($partido, $tipoNotificacion, $descripcionAlerta) {
+        DB::afterCommit(function () use ($partido, $tipoNotificacion, $descripcionAlerta, $fueEliminacion) {
             if ($partido->tenant_id) {
                 $claveVersion = "portal_liga_ver:{$partido->tenant_id}";
 
@@ -215,7 +216,15 @@ class EventoPartidoService
                 Cache::increment($claveVersion); // ahora sí sube: 2, 3, 4...
             }
 
-            event(new EventoPartidoEnVivo($partido->fresh(), $tipoNotificacion, $descripcionAlerta));
+            $enVivo = new EventoPartidoEnVivo($partido->fresh(), $tipoNotificacion, $descripcionAlerta);
+
+            // Push a los celulares que siguen la liga; corregir un evento no vuelve a avisar.
+            // rescue(): un fallo de avisos nunca debe romper el registro del partido.
+            if (! $fueEliminacion && PlanLimitesService::plan($enVivo->tenantId)?->permite_notificaciones) {
+                rescue(fn () => EventoLigaPush::enviarALiga($enVivo->tenantId, $enVivo->notificacion));
+            }
+
+            rescue(fn () => event($enVivo));
         });
         // [PENALES - IMPLEMENTADO] Marca la jornada como FINALIZADA automáticamente cuando todos sus partidos terminan
 
