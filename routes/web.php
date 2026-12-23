@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\RegistroLigaController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Publico\PortalLigaController;
 use App\Http\Controllers\Publico\PushSuscripcionController;
@@ -90,7 +91,7 @@ Route::middleware(['auth', 'role:Super Admin'])
     ->prefix('superadmin')
     ->name('superadmin.')
     ->group(function () {
-        Route::get('/dashboard', fn () => Inertia::render('SuperAdmin/Dashboard'))->name('dashboard');
+        Route::get('/dashboard', SuperAdminDashboardController::class)->name('dashboard');
 
         // Sin parameters() Laravel usaría {plane} y no cargaría el plan
         Route::resource('planes', PlanController::class)
