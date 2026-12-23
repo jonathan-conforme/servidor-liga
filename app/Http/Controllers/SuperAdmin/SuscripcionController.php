@@ -19,21 +19,11 @@ class SuscripcionController extends Controller
 
     public function index()
     {
-        return Inertia::render(
-            'SuperAdmin/Suscripciones/Index',
-            [
-                'suscripciones' => Suscripcion::with([
-                    'tenant',
-                    'plan',
-                ])
-                    ->latest()
-                    ->paginate(10),
-
-                'tenants' => Tenant::all(),
-
-                'planes' => Plan::all(),
-            ]
-        );
+        return Inertia::render('SuperAdmin/Suscripciones/Index', [
+            'suscripciones' => $this->service->listado(),
+            'tenants' => Tenant::all(),
+            'planes' => Plan::all(),
+        ]);
     }
 
     public function create()
@@ -63,29 +53,14 @@ class SuscripcionController extends Controller
 
     }
 
-    public function edit(Suscripcion $suscripcion) // Asegúrate que se llame exactamente $suscripcion
-{
-    return Inertia::render('SuperAdmin/Suscripciones/Edit', [
-        'suscripcion' => $suscripcion, // Esto llenará las fechas y el precio
-        'tenants'     => Tenant::all(),
-        'planes'      => Plan::all(),
-    ]);
-}
+    public function update(UpdateSuscripcionRequest $request, Suscripcion $suscripcion)
+    {
+        $this->service->update($suscripcion, $request->validated());
 
-public function update(
-    UpdateSuscripcionRequest $request,
-    Suscripcion $suscripcion //  Cámbialo a $suscripcion (en singular perfecto)
-) {
-    // Llama al método que acabamos de asegurar en el Servicio
-    $this->service->update(
-        $suscripcion,
-        $request->validated()
-    );
-
-    return redirect()
-        ->route('superadmin.suscripciones.index')
-        ->with('info', 'Suscripción actualizada correctamente.');
-}
+        return redirect()
+            ->route('superadmin.suscripciones.index')
+            ->with('success', 'Suscripción actualizada correctamente.');
+    }
 
     public function suspender(
         Suscripcion $suscripcion

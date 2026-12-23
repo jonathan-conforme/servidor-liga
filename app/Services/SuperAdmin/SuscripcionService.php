@@ -4,11 +4,22 @@ namespace App\Services\SuperAdmin;
 
 use App\Models\SuperAdmin\Suscripcion;
 use App\Models\SuperAdmin\Plan;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
 
 class SuscripcionService
 {
+    /** Suscripciones con su historial de pagos, del más reciente al más antiguo. */
+    public function listado(): LengthAwarePaginator
+    {
+        return Suscripcion::with([
+            'tenant',
+            'plan',
+            'pagos' => fn ($q) => $q->with('plan')->latest('fecha_pago')->latest('id'),
+        ])->latest()->paginate(10);
+    }
+
     public function create(array $data): Suscripcion
     {
        return DB::transaction(function () use ($data) {
@@ -70,7 +81,7 @@ class SuscripcionService
                 ->format('Y-m-d');
         }
         // 2. Si NO cambió el plan, pero sí cambió la fecha de inicio en el calendario
-        elseif (isset($data['fecha_inicio']) && $data['fecha_inicio'] != $suscripcion->fecha_inicio) {
+        elseif (isset($data['fecha_inicio']) && $data['fecha_inicio'] !== $suscripcion->fecha_inicio->format('Y-m-d')) {
             $planActual = $suscripcion->plan;
 
             $data['fecha_fin'] = Carbon::parse($data['fecha_inicio'])

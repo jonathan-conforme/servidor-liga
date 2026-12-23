@@ -99,7 +99,8 @@ Route::middleware(['auth', 'role:Super Admin'])
             ->names('plan');
 
         Route::resource('suscripciones', SuscripcionController::class)
-            ->parameters(['suscripciones' => 'suscripcion']);
+            ->parameters(['suscripciones' => 'suscripcion'])
+            ->except(['show', 'edit', 'destroy']);
         Route::prefix('suscripciones/{suscripcion}')->name('suscripciones.')->group(function () {
             Route::patch('activar', [SuscripcionController::class, 'activar'])->name('activar');
             Route::patch('suspender', [SuscripcionController::class, 'suspender'])->name('suspender');

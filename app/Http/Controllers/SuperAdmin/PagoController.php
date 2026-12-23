@@ -58,14 +58,12 @@ class PagoController extends Controller
             $request->validated()
         );
 
-        return redirect()
-            ->route(
-                'superadmin.pagos.index'
-            )
-            ->with(
-                'success',
-                'Pago registrado correctamente'
-            );
+        // Desde el modal de Suscripciones se vuelve a esa misma página
+        $respuesta = $request->input('origen') === 'suscripciones'
+            ? back()
+            : redirect()->route('superadmin.pagos.index');
+
+        return $respuesta->with('success', 'Pago registrado correctamente');
     }
 
     public function edit(

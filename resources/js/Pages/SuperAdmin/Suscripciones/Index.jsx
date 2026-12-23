@@ -1,7 +1,17 @@
 import AdminLayout from "@/Layouts/AdminLayout";
+import HistorialPagosModal from "@/Components/Suscripciones/HistorialPagosModal";
+import PagoModal from "@/Components/Suscripciones/PagoModal";
+import SuscripcionModal from "@/Components/Suscripciones/SuscripcionModal";
 import { Link } from "@inertiajs/react";
+import { useState } from "react";
 
-export default function Index({ suscripciones }) {
+export default function Index({ suscripciones, tenants, planes }) {
+    // Modal abierto: { tipo: 'pago' | 'historial' | 'editar', suscripcion }
+    const [modal, setModal] = useState(null);
+    const cerrar = () => setModal(null);
+    const abrir = (tipo, suscripcion) => setModal({ tipo, id: suscripcion.id });
+    // Se busca en las props para que el modal muestre los datos ya actualizados
+    const seleccionada = suscripciones.data.find((s) => s.id === modal?.id);
 
     // --- FUNCIÓN AUXILIAR PARA OBTENER EL ESTADO REAL EN TIEMPO REAL ---
     const obtenerEstadoReal = (fechaFinStr, estadoActual) => {
@@ -14,7 +24,7 @@ export default function Index({ suscripciones }) {
         const hoy = new Date();
         hoy.setHours(0, 0, 0, 0);
 
-        const fechaFin = new Date(fechaFinStr);
+        const fechaFin = new Date(`${fechaFinStr}T00:00:00`);
         fechaFin.setHours(0, 0, 0, 0);
 
         // Si la fecha de fin es menor que el día de hoy, está vencida
@@ -33,7 +43,7 @@ export default function Index({ suscripciones }) {
         const hoy = new Date();
         hoy.setHours(0, 0, 0, 0);
 
-        const fechaFin = new Date(fechaFinStr);
+        const fechaFin = new Date(`${fechaFinStr}T00:00:00`);
         fechaFin.setHours(0, 0, 0, 0);
 
         const diferenciaTiempo = fechaFin.getTime() - hoy.getTime();
@@ -130,7 +140,8 @@ export default function Index({ suscripciones }) {
                                         <div className="flex gap-1.5 justify-center items-center">
                                             {/* 1. Botón Registrar Pago */}
                                             <button
-                                                onClick={() => alert('Próximamente: Módulo de registro de pagos')}
+                                                type="button"
+                                                onClick={() => abrir('pago', suscripcion)}
                                                 className="inline-flex items-center gap-1 px-2 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg transition-all shadow-sm"
                                                 title="Registrar nuevo pago"
                                             >
@@ -142,7 +153,8 @@ export default function Index({ suscripciones }) {
 
                                             {/* 2. Botón Ver Historial */}
                                             <button
-                                                onClick={() => alert('Próximamente: Historial financiero')}
+                                                type="button"
+                                                onClick={() => abrir('historial', suscripcion)}
                                                 className="inline-flex items-center gap-1 px-2 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg border border-slate-200 transition-all"
                                                 title="Ver historial financiero"
                                             >
@@ -153,13 +165,14 @@ export default function Index({ suscripciones }) {
                                             </button>
 
                                             {/* 3. Botón Editar */}
-                                            <Link
-                                                href={route("superadmin.suscripciones.edit", suscripcion.id)}
+                                            <button
+                                                type="button"
+                                                onClick={() => abrir('editar', suscripcion)}
                                                 className="inline-flex items-center gap-1 px-2 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 text-xs font-medium rounded-lg border border-blue-100 transition-all"
                                                 title="Modificar configuración de suscripción"
                                             >
                                                 <span>Editar</span>
-                                            </Link>
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -167,7 +180,40 @@ export default function Index({ suscripciones }) {
                         })}
                     </tbody>
                 </table>
+
+                {suscripciones.links?.length > 3 && (
+                    <div className="flex flex-wrap justify-center gap-1 px-6 py-4 bg-slate-50 border-t border-slate-200">
+                        {suscripciones.links.map((link, i) => {
+                            const texto = link.label.includes("Previous")
+                                ? "« Anterior"
+                                : link.label.includes("Next")
+                                  ? "Siguiente »"
+                                  : link.label;
+                            const clase = `px-3 py-1.5 text-xs font-medium rounded-lg border ${
+                                link.active ? "bg-indigo-600 text-white border-indigo-600" : "bg-white border-slate-200"
+                            }`;
+
+                            return link.url ? (
+                                <Link key={i} href={link.url} preserveScroll className={clase}>
+                                    {texto}
+                                </Link>
+                            ) : (
+                                <span key={i} className={`${clase} text-slate-400`}>
+                                    {texto}
+                                </span>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
+
+            {seleccionada && modal.tipo === "pago" && <PagoModal suscripcion={seleccionada} onClose={cerrar} />}
+            {seleccionada && modal.tipo === "historial" && (
+                <HistorialPagosModal suscripcion={seleccionada} onClose={cerrar} />
+            )}
+            {seleccionada && modal.tipo === "editar" && (
+                <SuscripcionModal suscripcion={seleccionada} tenants={tenants} planes={planes} onClose={cerrar} />
+            )}
         </AdminLayout>
     );
 }
