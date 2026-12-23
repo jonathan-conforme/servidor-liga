@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import PlanModal from '@/Components/PlanModal';
 import AdminLayout from "@/Layouts/AdminLayout";
 import { Link, router, Head } from '@inertiajs/react';
 
@@ -13,6 +14,7 @@ import {
 } from '@heroicons/react/24/outline';
 
 export default function Index({ planes }) {
+    const [planEditado, setPlanEditado] = useState(null);
 
     // Función UX de eliminación segura
     const handleDelete = (id, nombre) => {
@@ -179,14 +181,15 @@ export default function Index({ planes }) {
                                         <td className="p-4 pr-6 text-right">
                                             <div className="flex justify-end items-center gap-2">
                                                 {/* Botón Editar */}
-                                                <Link
-                                                    href={route('superadmin.plan.edit', plan.id)}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setPlanEditado(plan)}
                                                     className="p-1.5 text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
                                                     title="Editar plan"
                                                 >
                                                     {/* 6. ICONO EDITAR CORREGIDO */}
                                                     <PencilIcon className="w-4 h-4" />
-                                                </Link>
+                                                </button>
 
                                                 {/* Botón Eliminar con confirmación */}
                                                 <button
@@ -231,6 +234,8 @@ export default function Index({ planes }) {
                     </div>
                 )}
             </div>
+
+            {planEditado && <PlanModal plan={planEditado} onClose={() => setPlanEditado(null)} />}
         </AdminLayout>
     );
 }

@@ -92,7 +92,11 @@ Route::middleware(['auth', 'role:Super Admin'])
     ->group(function () {
         Route::get('/dashboard', fn () => Inertia::render('SuperAdmin/Dashboard'))->name('dashboard');
 
-        Route::resource('planes', PlanController::class)->names('plan');
+        // Sin parameters() Laravel usaría {plane} y no cargaría el plan
+        Route::resource('planes', PlanController::class)
+            ->parameters(['planes' => 'plan'])
+            ->except(['show', 'edit'])
+            ->names('plan');
 
         Route::resource('suscripciones', SuscripcionController::class)
             ->parameters(['suscripciones' => 'suscripcion']);

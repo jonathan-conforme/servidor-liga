@@ -40,14 +40,6 @@ class PlanController extends Controller
         );
     }
 
-    public function edit(Plan $plan)
-    {
-        // Pasamos el plan como prop a la vista
-        return Inertia::render('SuperAdmin/Plans/Edit', [
-            'plan' => $plan,
-        ]);
-    }
-
     public function update(UpdatePlanRequest $request, Plan $plan)
     {
         $this->service->update($plan, $request->validated());
