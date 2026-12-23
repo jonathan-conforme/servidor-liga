@@ -175,15 +175,31 @@ export default function LigaPortal({
         };
     }, [tenant?.id]);
 
+    // Respaldo sin Reverb: actualiza al llegar un push o al volver a la app
+    useEffect(() => {
+        const actualizar = () => router.reload({ only: PROPS_EN_VIVO });
+        const alRecibir = (e) => e.data?.tipo === 'liga-actualizada' && actualizar();
+        const alVolver = () => document.visibilityState === 'visible' && actualizar();
+
+        navigator.serviceWorker?.addEventListener('message', alRecibir);
+        navigator.serviceWorker?.startMessages();
+        document.addEventListener('visibilitychange', alVolver);
+
+        return () => {
+            navigator.serviceWorker?.removeEventListener('message', alRecibir);
+            document.removeEventListener('visibilitychange', alVolver);
+        };
+    }, []);
+
     useEffect(() => {
         if (!hayActividadPendiente) return;
 
         const interval = setInterval(() => {
             router.reload({ only: PROPS_EN_VIVO });
-        }, 60000);
+        }, partidosEnVivo.length > 0 ? 15000 : 60000); // más seguido mientras se juega
 
         return () => clearInterval(interval);
-    }, [hayActividadPendiente]);
+    }, [hayActividadPendiente, partidosEnVivo.length]);
 
     useEffect(() => {
         if (!partidoActa) return;

@@ -1,10 +1,19 @@
+// Una versión nueva de este archivo entra en uso sin esperar a que se cierre la app
+self.addEventListener('install', () => self.skipWaiting());
+
 self.addEventListener('push', (event) => {
     if (!event.data) return;
 
     const { title, ...opciones } = event.data.json();
 
     event.waitUntil(
-        self.registration.showNotification(title, { ...opciones, renotify: Boolean(opciones.tag) })
+        Promise.all([
+            self.registration.showNotification(title, { ...opciones, renotify: Boolean(opciones.tag) }),
+            // Avisa a los portales abiertos para que actualicen el marcador sin recargar
+            clients
+                .matchAll({ type: 'window', includeUncontrolled: true })
+                .then((ventanas) => ventanas.forEach((v) => v.postMessage({ tipo: 'liga-actualizada' }))),
+        ])
     );
 });
 
