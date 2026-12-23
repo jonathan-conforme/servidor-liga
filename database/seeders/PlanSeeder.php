@@ -26,6 +26,7 @@ class PlanSeeder extends Seeder
             'max_jugadores_plantilla' => 18,
             'max_jugadores' => 288,
             'max_torneos' => 1,
+            'permite_notificaciones' => false,
             'permite_noticias' => true,
             'permite_galerias' => false,
             'permite_estadisticas' => true,

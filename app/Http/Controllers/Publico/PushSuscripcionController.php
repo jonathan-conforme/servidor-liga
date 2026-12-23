@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Publico;
 use App\Http\Controllers\Controller;
 use App\Models\PushDispositivo;
 use App\Models\SuperAdmin\Tenant;
+use App\Services\Tenant\PlanLimitesService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -13,6 +14,7 @@ class PushSuscripcionController extends Controller
     public function store(Request $request, Tenant $tenant)
     {
         abort_unless((bool) $tenant->activo, 404);
+        abort_unless((bool) PlanLimitesService::plan($tenant->id)?->permite_notificaciones, 403);
 
         $datos = $request->validate([
             // Solo servicios push conocidos: el servidor enviará peticiones a esta URL

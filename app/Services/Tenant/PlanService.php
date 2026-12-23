@@ -4,6 +4,7 @@ namespace App\Services\Tenant;
 
 use App\Models\SuperAdmin\Plan;
 use App\Models\SuperAdmin\Suscripcion;
+use App\Models\Tenant\Categoria;
 use App\Models\Tenant\Equipo;
 use App\Models\Tenant\EquipoTorneo;
 use App\Models\Tenant\EquipoTorneoJugador;
@@ -44,7 +45,8 @@ class PlanService
     private function consumo(int $tenantId, Plan $plan): array
     {
         return [
-            ['nombre' => 'Torneos activos', 'usados' => Torneo::where('tenant_id', $tenantId)->where('estado', '!=', 'FINALIZADO')->count(), 'limite' => $plan->max_torneos],
+            ['nombre' => $plan->esGratis() ? 'Campeonatos' : 'Torneos activos', 'usados' => PlanLimitesService::torneosUsados($tenantId), 'limite' => $plan->max_torneos],
+            ['nombre' => 'Categorías', 'usados' => Categoria::where('tenant_id', $tenantId)->count(), 'limite' => $plan->max_categorias],
             ['nombre' => 'Equipos', 'usados' => Equipo::where('tenant_id', $tenantId)->count(), 'limite' => $plan->max_equipos],
             ['nombre' => 'Jugadores', 'usados' => Jugador::where('tenant_id', $tenantId)->count(), 'limite' => $plan->max_jugadores],
             ['nombre' => 'Operadores y editores', 'usados' => $this->usuarios->cupo($tenantId)['usados'], 'limite' => $plan->limite_usuarios],

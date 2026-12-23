@@ -61,6 +61,7 @@ const obtenerPesoPodio = (posicion = '') => {
 };
 
 export default function LigaPortal({
+    notificacionesActivas = false,
     tenant,
     torneos = [],
     torneoSeleccionado = null,
@@ -695,11 +696,13 @@ export default function LigaPortal({
                 onClose={() => setNoticiaDetalle(null)}
                 onCompartir={(noticia) => abrirCompartir('noticia', noticia)}
             />
-            <NotificacionesLigaBanner
-                tenant={tenant}
-                alertaEnVivo={alertaEnVivo}
-                onCerrarAlerta={() => setAlertaEnVivo(null)}
-            />
+            {notificacionesActivas && (
+                <NotificacionesLigaBanner
+                    tenant={tenant}
+                    alertaEnVivo={alertaEnVivo}
+                    onCerrarAlerta={() => setAlertaEnVivo(null)}
+                />
+            )}
         </PublicLayout>
     );
 }

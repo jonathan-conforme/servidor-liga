@@ -7,7 +7,7 @@ import LinearProgress from '@mui/material/LinearProgress';
 
 const LIMITES = [
     ['max_torneos', 'Torneos activos'],
-    ['max_categorias', 'Categorías por torneo'],
+    ['max_categorias', 'Categorías'],
     ['max_equipos_categoria', 'Equipos por categoría'],
     ['max_equipos', 'Equipos en total'],
     ['max_jugadores_plantilla', 'Jugadores por plantilla'],
@@ -16,6 +16,7 @@ const LIMITES = [
 ];
 
 const EXTRAS = [
+    ['permite_notificaciones', 'Alertas en vivo'],
     ['permite_noticias', 'Noticias'],
     ['permite_galerias', 'Galerías'],
     ['soporte_prioritario', 'Soporte prioritario'],

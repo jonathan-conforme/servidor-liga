@@ -10,8 +10,10 @@ use App\Models\Tenant\Categoria;
 use App\Models\Tenant\Equipo;
 use App\Models\Tenant\Torneo;
 use App\Models\User;
+use App\Rules\PlanGratisUnaVez;
 use App\Services\SuperAdmin\PagoService;
 use App\Services\SuperAdmin\PlanService;
+use App\Services\Tenant\CategoriaService;
 use App\Services\Tenant\InscripcionService;
 use App\Services\Tenant\TorneoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -76,8 +78,9 @@ class PlanLimitesTest extends TestCase
         }
     }
 
-    public function test_solo_un_torneo_activo_y_al_finalizar_se_libera_el_cupo(): void
+    public function test_en_un_plan_de_pago_al_finalizar_se_libera_el_cupo(): void
     {
+        $this->plan->update(['precio' => 19.99]);
         $primero = $this->torneo('Relámpago 1');
         $this->assertRechazado(fn () => $this->torneo('Relámpago 2'));
 
@@ -121,6 +124,7 @@ class PlanLimitesTest extends TestCase
 
     public function test_aprobar_un_pago_suma_la_duracion_del_plan_una_sola_vez(): void
     {
+        $this->plan->update(['precio' => 10]);
         $pago = Pago::create([
             'tenant_id' => $this->tenant->id, 'suscripcion_id' => $this->suscripcion->id,
             'plan_id' => $this->plan->id, 'monto' => 10, 'fecha_pago' => now(),
@@ -149,6 +153,36 @@ class PlanLimitesTest extends TestCase
             ->where('plan.nombre', 'Gratis')
             ->where('consumo.0.usados', 1)
             ->where('consumo.0.limite', 1));
+    }
+
+    public function test_el_gratis_es_un_solo_campeonato_y_lo_jugado_no_se_borra(): void
+    {
+        $torneo = $this->torneo('Relámpago');
+        $torneo->update(['estado' => 'FINALIZADO']);
+
+        $this->assertRechazado(fn () => $this->torneo('Otro'));
+
+        try {
+            app(TorneoService::class)->destroy($torneo);
+            $this->fail('No debió borrarse.');
+        } catch (ValidationException) {
+            $this->assertNotSoftDeleted($torneo);
+        }
+    }
+
+    public function test_el_gratis_limita_categorias_y_solo_se_usa_una_vez(): void
+    {
+        app(CategoriaService::class)->create(['tenant_id' => $this->tenant->id, 'nombre' => 'Sub 8']);
+        app(CategoriaService::class)->create(['tenant_id' => $this->tenant->id, 'nombre' => 'Sub 10']);
+        $this->assertRechazado(fn () => app(CategoriaService::class)->create(['tenant_id' => $this->tenant->id, 'nombre' => 'Máster']));
+
+        $pasa = fn (?Suscripcion $actual) => validator(
+            ['plan_id' => $this->plan->id],
+            ['plan_id' => [new PlanGratisUnaVez($this->tenant->id, $actual)]],
+        )->passes();
+
+        $this->assertFalse($pasa(null));
+        $this->assertTrue($pasa($this->suscripcion));
     }
 
     public function test_no_borra_un_plan_con_suscripciones(): void

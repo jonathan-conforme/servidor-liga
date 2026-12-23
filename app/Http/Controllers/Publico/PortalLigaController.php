@@ -14,6 +14,7 @@ use App\Models\Tenant\Patrocinador;
 use App\Models\Tenant\Torneo;
 use App\Models\Tenant\Transferencia;
 use App\Services\Tenant\GoleadorService;
+use App\Services\Tenant\PlanLimitesService;
 use App\Services\Tenant\PlayoffService;
 use App\Services\Tenant\TablaPosicionesService;
 use Illuminate\Http\Request;
@@ -237,6 +238,11 @@ class PortalLigaController extends Controller
             ];
         });
 
-        return Inertia::render('Public/LigaPortal', $props);
+        // Fuera de la caché: un cambio de plan se nota al instante
+        $plan = PlanLimitesService::plan($tenant->id);
+
+        return Inertia::render('Public/LigaPortal', $props + [
+            'notificacionesActivas' => (bool) $plan?->permite_notificaciones,
+        ]);
     }
 }

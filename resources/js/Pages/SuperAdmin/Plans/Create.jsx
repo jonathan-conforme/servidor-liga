@@ -17,6 +17,7 @@ export default function Create() {
         max_equipos_categoria: "",
         max_jugadores_plantilla: "",
         duracion_dias: 30,
+        permite_notificaciones: true,
         permite_noticias: true,       // Valor por defecto según tu migración
         permite_galerias: true,       // Valor por defecto según tu migración
         permite_estadisticas: true,   // Valor por defecto según tu migración
@@ -213,6 +214,20 @@ export default function Create() {
                     <div>
                         <h3 className="text-sm font-bold text-gray-900 mb-4">Características y Estado del Plan</h3>
                         <div className="grid sm:grid-cols-2 gap-4">
+
+                            {/* Alertas en vivo */}
+                            <label className="flex items-start gap-3 p-3 rounded-xl border border-gray-100 bg-gray-50/50 cursor-pointer select-none hover:bg-gray-50">
+                                <input
+                                    type="checkbox"
+                                    className="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500 border-gray-300"
+                                    checked={data.permite_notificaciones}
+                                    onChange={(e) => setData("permite_notificaciones", e.target.checked)}
+                                />
+                                <div className="text-sm">
+                                    <span className="font-semibold text-gray-700 block">Alertas en vivo</span>
+                                    <span className="text-gray-500 text-xs">Avisos de goles y partidos en el portal público.</span>
+                                </div>
+                            </label>
 
                             {/* Permite Noticias */}
                             <label className="flex items-start gap-3 p-3 rounded-xl border border-gray-100 bg-gray-50/50 cursor-pointer select-none hover:bg-gray-50">

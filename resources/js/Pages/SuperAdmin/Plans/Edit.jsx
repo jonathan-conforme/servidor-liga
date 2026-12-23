@@ -22,6 +22,7 @@ export default function Edit({ plan }) {
         max_categorias: plan.max_categorias ?? "",
         max_equipos_categoria: plan.max_equipos_categoria ?? "",
         max_jugadores_plantilla: plan.max_jugadores_plantilla ?? "",
+        permite_notificaciones: plan.permite_notificaciones == 1,
         permite_noticias: plan.permite_noticias == 1,
         permite_galerias: plan.permite_galerias == 1,
         permite_estadisticas: plan.permite_estadisticas == 1,
@@ -209,6 +210,7 @@ export default function Edit({ plan }) {
 
                         <div className="grid sm:grid-cols-2 gap-4">
                             {[
+                                { id: 'permite_notificaciones', label: 'Alertas en vivo', desc: 'Avisos de goles y partidos en el portal público.' },
                                 { id: 'permite_noticias', label: 'Módulo de Noticias', desc: 'Permite publicar artículos y novedades.' },
                                 { id: 'permite_galerias', label: 'Módulo de Galerías', desc: 'Permite subir fotos y álbumes.' },
                                 { id: 'permite_estadisticas', label: 'Estadísticas Pro', desc: 'Acceso a métricas avanzadas.' },

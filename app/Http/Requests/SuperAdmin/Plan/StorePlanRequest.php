@@ -26,6 +26,7 @@ class StorePlanRequest extends FormRequest
             'max_equipos' => ['nullable', 'integer', 'min:0'],
             'max_jugadores_plantilla' => ['nullable', 'integer', 'min:0'],
             'max_jugadores' => ['nullable', 'integer', 'min:0'],
+            'permite_notificaciones' => ['boolean'],
             'permite_noticias' => ['boolean'],
             'permite_galerias' => ['boolean'],
             'permite_estadisticas' => ['boolean'],

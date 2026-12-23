@@ -19,6 +19,7 @@ class Plan extends Model
         'max_equipos_categoria',
         'max_jugadores_plantilla',
         'permite_noticias',
+        'permite_notificaciones',
         'permite_galerias',
         'permite_estadisticas',
         'soporte_prioritario',
@@ -33,4 +34,9 @@ class Plan extends Model
 {
     return $this->hasMany(Suscripcion::class);
 }
+
+    public function esGratis(): bool
+    {
+        return (float) $this->precio <= 0;
+    }
 }

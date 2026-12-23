@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\SuperAdmin\Suscripcion;
 
+use App\Rules\PlanGratisUnaVez;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreSuscripcionRequest extends FormRequest
@@ -15,7 +16,7 @@ class StoreSuscripcionRequest extends FormRequest
     {
         return [
             'tenant_id' => ['required', 'exists:tenants,id'],
-            'plan_id' => ['required', 'exists:plans,id'],
+            'plan_id' => ['required', 'exists:plans,id', new PlanGratisUnaVez($this->tenant_id)],
 
 
             'fecha_inicio' => ['required', 'date_format:Y-m-d'],

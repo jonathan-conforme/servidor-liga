@@ -29,6 +29,11 @@ class Suscripcion extends Model
         $olvidar = fn (self $s) => CheckTenantSubscription::forgetCache((int) $s->tenant_id);
 
         static::saved($olvidar);
+        static::saved(function (self $s) {
+            if (Plan::find($s->plan_id)?->esGratis()) {
+                Tenant::whereKey($s->tenant_id)->toBase()->update(['plan_gratis_usado' => true]);
+            }
+        });
         static::deleted($olvidar);
     }
 

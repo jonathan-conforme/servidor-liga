@@ -15,7 +15,11 @@ class UpdatePagoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'suscripcion_id' => ['required', 'exists:suscripcions,id'],
+            'suscripcion_id' => ['required', 'exists:suscripcions,id', function ($atributo, $valor, $fallar) {
+                if (Suscripcion::with('plan')->find($valor)?->plan?->esGratis()) {
+                    $fallar('El plan gratis no se renueva con pagos. Cambia la liga a un plan de pago.');
+                }
+            }],
             'tenant_id' => ['required', 'exists:tenants,id'],
             'plan_id' => ['required', 'exists:plans,id'],
             'monto' => ['required', 'numeric', 'min:1'],

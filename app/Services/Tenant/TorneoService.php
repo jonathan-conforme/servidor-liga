@@ -37,7 +37,9 @@ class TorneoService
     {
         return DB::transaction(function () use ($torneo, $data) {
             // Reabrir un torneo finalizado también ocupa cupo
-            if ($torneo->estado === 'FINALIZADO' && ($data['estado'] ?? 'FINALIZADO') !== 'FINALIZADO') {
+            // (en el gratis ya está contado)
+            if ($torneo->estado === 'FINALIZADO' && ($data['estado'] ?? 'FINALIZADO') !== 'FINALIZADO'
+                && ! PlanLimitesService::plan((int) $torneo->tenant_id)?->esGratis()) {
                 $this->verificarTorneosActivos((int) $torneo->tenant_id);
             }
 
@@ -50,16 +52,26 @@ class TorneoService
 
     private function verificarTorneosActivos(int $tenantId): void
     {
+        $gratis = PlanLimitesService::plan($tenantId)?->esGratis();
+
         PlanLimitesService::verificar(
             $tenantId,
             'max_torneos',
-            fn () => Torneo::where('tenant_id', $tenantId)->where('estado', '!=', 'FINALIZADO')->count(),
-            'Tu plan permite :max torneo(s) activo(s).',
+            fn () => PlanLimitesService::torneosUsados($tenantId),
+            $gratis ? 'El plan gratis incluye un solo campeonato.' : 'Tu plan permite :max torneo(s) activo(s).',
         );
     }
 
     public function destroy(Torneo $torneo): void
     {
+        $jugado = $torneo->estado === 'FINALIZADO' || Partido::where('torneo_id', $torneo->id)
+            ->whereIn('estado', ['EN_JUEGO', 'ENTRETIEMPO', 'EN_PENALES', 'FINALIZADO'])
+            ->exists();
+
+        if ($jugado) {
+            PlanLimitesService::bloquear('No se puede eliminar un torneo con partidos jugados o ya finalizado.');
+        }
+
         $torneo->delete();
     }
 
