@@ -1,8 +1,12 @@
 import AdminLayout from "@/Layouts/AdminLayout";
+import PagoModal from "@/Components/Suscripciones/PagoModal";
 import { Link } from "@inertiajs/react";
+import { useState } from "react";
 import { ShieldCheckIcon, AdjustmentsHorizontalIcon, SparklesIcon } from "@heroicons/react/24/outline";
 
-export default function Index({ pagos }) {
+export default function Index({ pagos, suscripciones }) {
+    // null = cerrado, {} = nuevo pago, { pago } = edición
+    const [modal, setModal] = useState(null);
 
     // Función auxiliar para formatear la fecha fea de la Base de Datos
     const formatFecha = (fechaString) => {
@@ -33,12 +37,13 @@ export default function Index({ pagos }) {
                     </p>
                 </div>
 
-                <Link
-                    href={route("superadmin.pagos.create")}
+                <button
+                    type="button"
+                    onClick={() => setModal({})}
                     className="px-4 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm"
                 >
                     Nuevo Pago
-                </Link>
+                </button>
             </div>
 
             <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
@@ -96,12 +101,13 @@ export default function Index({ pagos }) {
                                     {formatFecha(pago.fecha_pago)}
                                 </td>
                                 <td className="px-6 py-4 text-center">
-                                    <Link
-                                        href={route("superadmin.pagos.edit", pago.id)}
+                                    <button
+                                        type="button"
+                                        onClick={() => setModal({ pago })}
                                         className="text-indigo-600 hover:text-indigo-900 font-medium"
                                     >
                                         Editar
-                                    </Link>
+                                    </button>
                                 </td>
                             </tr>
                         ))}
@@ -141,6 +147,8 @@ export default function Index({ pagos }) {
                     </div>
                 )}
             </div>
+
+            {modal && <PagoModal pago={modal.pago} suscripciones={suscripciones} onClose={() => setModal(null)} />}
         </AdminLayout>
     );
 }

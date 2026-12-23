@@ -107,7 +107,8 @@ Route::middleware(['auth', 'role:Super Admin'])
             Route::patch('cancelar', [SuscripcionController::class, 'cancelar'])->name('cancelar');
         });
 
-        Route::resource('pagos', PagoController::class);
+        Route::resource('pagos', PagoController::class)
+            ->except(['show', 'create', 'edit']);
         Route::patch('pagos/{pago}/aprobar', [PagoController::class, 'aprobar'])->name('pagos.aprobar');
         Route::patch('pagos/{pago}/anular', [PagoController::class, 'anular'])->name('pagos.anular');
 

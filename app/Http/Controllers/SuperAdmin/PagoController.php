@@ -8,7 +8,6 @@ use App\Services\SuperAdmin\PagoService;
 use App\Http\Controllers\Controller;
 use App\Models\SuperAdmin\Suscripcion;
 use App\Models\SuperAdmin\Pago;
-use App\Models\SuperAdmin\Tenant;
 use Inertia\Inertia;
 
 class PagoController extends Controller
@@ -19,36 +18,12 @@ class PagoController extends Controller
 
     public function index()
     {
-        // 💡 CONSEJO: Usamos 'with' para traer los datos amarrados en una sola consulta SQL
-        $pagos = Pago::with(['suscripcion.tenant', 'suscripcion.plan'])
-            ->latest() // Opcional: Para mostrar los pagos más recientes primero
-            ->paginate(15);
-
         return Inertia::render('SuperAdmin/Pagos/Index', [
-            'pagos' => $pagos
+            'pagos' => Pago::with(['suscripcion.tenant', 'suscripcion.plan'])
+                ->latest()
+                ->paginate(15),
+            'suscripciones' => Suscripcion::with(['tenant', 'plan'])->get(),
         ]);
-    }
-
-
-    public function create()
-    {
-        return Inertia::render(
-            'SuperAdmin/Pagos/Create',
-            [
-
-                'tenants' =>
-                    Tenant::orderBy('nombre')
-                    ->get(),
-
-                'suscripciones' =>
-                    Suscripcion::with([
-                        'tenant',
-                        'plan'
-                    ])
-                    ->get(),
-
-            ]
-        );
     }
 
     public function store(
@@ -58,31 +33,8 @@ class PagoController extends Controller
             $request->validated()
         );
 
-        // Desde el modal de Suscripciones se vuelve a esa misma página
-        $respuesta = $request->input('origen') === 'suscripciones'
-            ? back()
-            : redirect()->route('superadmin.pagos.index');
-
-        return $respuesta->with('success', 'Pago registrado correctamente');
-    }
-
-    public function edit(
-        Pago $pago
-    ) {
-        return Inertia::render(
-            'SuperAdmin/Pagos/Edit',
-            [
-
-                'pago' => $pago,
-
-                'tenants' =>
-                    Tenant::all(),
-
-                'suscripciones' =>
-                    Suscripcion::all(),
-
-            ]
-        );
+        // El pago se registra desde un modal: se vuelve a la página donde estaba
+        return back()->with('success', 'Pago registrado correctamente');
     }
 
     public function update(
@@ -94,14 +46,7 @@ class PagoController extends Controller
             $request->validated()
         );
 
-        return redirect()
-            ->route(
-                'superadmin.pagos.index'
-            )
-            ->with(
-                'success',
-                'Pago actualizado'
-            );
+        return back()->with('success', 'Pago actualizado');
     }
 
     public function destroy(

@@ -35,7 +35,7 @@ class SuperAdminSuscripcionTest extends TestCase
 
         // Pago: renueva y vuelve a la misma página
         $this->actingAs($admin)->from($pagina)->post(route('superadmin.pagos.store'), [
-            'origen' => 'suscripciones', 'tenant_id' => $tenant->id, 'suscripcion_id' => $suscripcion->id,
+            'tenant_id' => $tenant->id, 'suscripcion_id' => $suscripcion->id,
             'plan_id' => $plan->id, 'monto' => 19.99, 'fecha_pago' => now()->format('Y-m-d\TH:i'),
             'metodo_pago' => 'EFECTIVO', 'estado' => 'PAGADO',
         ])->assertSessionHasNoErrors()->assertRedirect($pagina);
@@ -57,5 +57,21 @@ class SuperAdminSuscripcionTest extends TestCase
         $suscripcion->refresh();
         $this->assertSame('SUSPENDIDA', $suscripcion->estado);
         $this->assertSame($renovada, $suscripcion->fecha_fin->toDateString());
+
+        // Editar el pago desde la página de Pagos
+        $pagos = route('superadmin.pagos.index');
+        $pago = $suscripcion->pagos()->firstOrFail();
+        $this->from($pagos)->put(route('superadmin.pagos.update', $pago->id), [
+            'suscripcion_id' => $suscripcion->id, 'monto' => 25, 'fecha_pago' => now()->format('Y-m-d\TH:i'),
+            'metodo_pago' => 'TRANSFERENCIA', 'estado' => 'PAGADO', 'referencia' => 'TX-1',
+        ])->assertSessionHasNoErrors()->assertRedirect($pagos);
+
+        $this->assertSame('TX-1', $pago->fresh()->referencia);
+        $this->assertSame($renovada, $suscripcion->fresh()->fecha_fin->toDateString());
+
+        $this->get($pagos)->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('SuperAdmin/Pagos/Index', false)
+            ->has('pagos.data', 1)
+            ->has('suscripciones', 1));
     }
 }
