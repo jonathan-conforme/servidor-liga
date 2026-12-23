@@ -199,8 +199,50 @@ Después conviene cambiar la contraseña desde el panel y quitar `SUPERADMIN_PAS
 
 ## 7. Estado de `main`
 
-`main` reúne ahora todo el trabajo de las secciones 2 a 6: onboarding con ubicación y formatos, login con Google o código, registro por correo, diseño de acceso, índices, cierre de `/register`, Super Admin por `.env`, páginas de error, inicio en el login, y la marca, el móvil y el QR.
+`main` reúne ahora todo el trabajo de las secciones 2 a 6: onboarding con ubicación y formatos, login con Google o código, registro por correo, diseño de acceso, índices, cierre de `/register`, Super Admin por `.env`, páginas de error, inicio en el login, y la marca, el móvil y el QR. También incluye los planes, suscripciones, pagos y métricas de la sección 8.
 
 Al actualizar un entorno existente hay que ejecutar `php artisan migrate` (migraciones `2026_12_21_000100` y `2026_12_21_000200`) y `php artisan optimize:clear`.
 
 El diseño del portal público tipo App con interruptor **no** está en `main`; sigue aparcado en las ramas `feature/portal-publico-diseno-app` y `mejora-frontend-ui-v2`.
+
+
+## 8. Planes, suscripciones, pagos y métricas
+
+### Límites por plan
+Se consultan en un solo lugar: `app/Services/Tenant/PlanLimitesService.php`. Un límite vacío (`null`) significa ilimitado. Cuando se supera, se muestra un aviso (toast) y no se guarda nada.
+
+| Límite del plan gratis | Valor |
+|---|---|
+| Operadores y editores (`limite_usuarios`) | 1 |
+| Campeonatos (`max_torneos`) | 1 |
+| Categorías (`max_categorias`) | 2 |
+| Equipos por categoría | 8 |
+| Equipos en total | 16 |
+| Jugadores por plantilla | 18 |
+| Jugadores en total | 288 |
+| Alertas en vivo | No |
+
+- El plan gratis se usa **una sola vez por liga** (`tenants.plan_gratis_usado`, regla `PlanGratisUnaVez`) y no se renueva con pagos.
+- En el gratis cuentan todos los torneos creados en la suscripción; en los de pago, solo los que no han finalizado.
+- No se eliminan torneos jugados o finalizados, categorías con inscripciones ni planes con suscripciones.
+- Cada liga ve su plan y su consumo en **Mi plan**, incluso con la suscripción vencida.
+
+### Panel del Super Admin
+- **Planes:** la edición se hace en un modal.
+- **Suscripciones:** modales de Pago, Historial y Editar. La fecha de fin solo se recalcula si cambia el plan o la fecha de inicio.
+- **Pagos:** registrar y editar en modales. Un pago `PAGADO` suma la duración del plan y activa la suscripción.
+- **Dashboard:** métricas con Chart.js, de todas las ligas o de una (`app/Services/SuperAdmin/DashboardService.php`).
+
+### Actualizar un entorno existente
+```
+npm install
+php artisan migrate
+npm run build
+```
+Migraciones nuevas: `2026_12_22_000100` (permisos multimedia), `2026_12_22_000200` (límites de planes) y `2026_12_23_000100` (plan gratis único y alertas). Hacer un respaldo antes en producción.
+
+### Pendientes conocidos
+- Anular un pago no descuenta los días que sumó; al volver a `PAGADO` los suma otra vez.
+- Eliminar una inscripción no hace nada: el parámetro de la ruta no coincide con el del controlador.
+- Las notificaciones push no se envían en ningún plan: `EventoLigaPush::enviarALiga` no se llama desde ningún sitio. El portal solo muestra avisos con la página abierta.
+- Las pantallas nuevas no se han probado en un navegador; las pruebas automáticas cubren el servidor.
