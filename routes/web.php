@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Publico\PortalLigaController;
+use App\Http\Controllers\Publico\ManifestLigaController;
 use App\Http\Controllers\Publico\PushSuscripcionController;
 use App\Http\Controllers\SuperAdmin\PagoController;
 use App\Http\Controllers\SuperAdmin\PlanController;
@@ -78,6 +79,7 @@ Route::middleware('guest')->group(function () {
 // PORTAL PÚBLICO DE LIGAS (Sin login requerido)
 Route::get('/ligas', [PortalLigaController::class, 'directorio'])->name('public.ligas.index');
 Route::get('/ligas/{tenant:slug}', [PortalLigaController::class, 'show'])->name('public.ligas.show');
+Route::get('/ligas/{tenant:slug}/manifest.webmanifest', ManifestLigaController::class)->name('public.ligas.manifest');
 Route::post('/ligas/{tenant:slug}/push', [PushSuscripcionController::class, 'store'])->middleware('throttle:20,1');
 Route::delete('/ligas/{tenant:slug}/push', [PushSuscripcionController::class, 'destroy'])->middleware('throttle:20,1');
 

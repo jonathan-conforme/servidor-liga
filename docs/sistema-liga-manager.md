@@ -257,4 +257,4 @@ Requisitos:
 3. Un worker de colas activo: `php artisan queue:work`.
 4. HTTPS, o `localhost` / `127.0.0.1` para probar en la computadora.
 
-En iPhone no funcionan todavía: iOS exige que el sitio esté instalado en la pantalla de inicio y falta el `manifest` de la aplicación web.
+El portal de cada liga se puede instalar como aplicación (`/ligas/{slug}/manifest.webmanifest`, iconos en `public/images`). En iPhone solo llegan las notificaciones si está instalado en la pantalla de inicio (sin probar).

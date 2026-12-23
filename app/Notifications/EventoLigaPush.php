@@ -55,6 +55,7 @@ class EventoLigaPush extends Notification implements ShouldQueue
         $mensaje = (new WebPushMessage)
             ->title($this->datos['titulo'])
             ->body($this->datos['cuerpo'])
+            ->badge('/images/badge-96.png') // icono pequeño de la barra de Android
             ->tag("partido-{$this->datos['partido_id']}")
             ->data(['url' => $this->url])
             ->options(['TTL' => 600]); // un gol viejo ya no interesa

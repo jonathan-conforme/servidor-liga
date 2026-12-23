@@ -34,6 +34,8 @@ class NotificacionPushTest extends TestCase
             'fecha_inicio' => now()->toDateString(), 'fecha_fin' => now()->addDays(30)->toDateString(),
         ]);
 
+        $this->get('/ligas/liga/manifest.webmanifest')->assertOk()->assertJsonPath('start_url', '/ligas/liga');
+
         // Solo interesa el aviso: se omiten las relaciones del partido
         DB::statement('PRAGMA defer_foreign_keys = ON');
         $id = DB::table('partidos')->insertGetId([
